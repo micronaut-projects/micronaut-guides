@@ -1,0 +1,73 @@
+external:micronaut-email/header.adoc[]
+
+https://docs.micronaut.io/5.1.x/email/[Micronaut Email] provides a provider-neutral `EmailSender` API. This guide configures its Jakarta Mail integration to send messages through SMTP, using Gmail as the example SMTP server.
+
+== Send Email with Jakarta Mail
+
+Create an `EmailController` that uses the Jakarta Mail integration's `EmailSender` to send a message. Sending email is blocking I/O, so run the controller on Micronaut's I/O thread pool. The endpoint accepts a recipient address and returns `202 Accepted` when sending succeeds or `422 Unprocessable Entity` if sending fails.
+
+source:EmailController[]
+
+The `email-javamail` feature adds `micronaut-email-javamail`, which provides the Jakarta Mail sender implementation for this application:
+
+dependency:micronaut-email-javamail[groupId=io.micronaut.email]
+
+== Configure Gmail SMTP
+
+Configure the Gmail SMTP server and provide credentials through environment variables. The sample uses port 587 with STARTTLS. See Google's https://support.google.com/mail/answer/7104828?hl=en[SMTP settings].
+
+resource:application.properties[]
+
+Set the following environment variables before running the application:
+
+common:env-vars.adoc[]
+
+[source,bash]
+----
+export FROM_EMAIL='your.address@gmail.com'
+export FROM_NAME='Micronaut Email'
+export FROM_PASSWORD='your-app-password'
+----
+
+For Gmail SMTP, set `FROM_PASSWORD` to a Gmail app password. See https://support.google.com/mail/answer/185833?hl=en[Google's app password instructions].
+
+The test replaces the transactional email sender with a mock that captures the message. It uses Jakarta Mail's `Message` type and does not connect to Gmail.
+
+test:EmailControllerTest[]
+
+common:testApp.adoc[]
+
+Start the application after setting the environment variables above:
+
+common:runapp.adoc[]
+
+Send a message by making a `POST` request to `/email/send`:
+
+[source,bash]
+----
+curl -i -d '{"to":"alice@example.com"}' \
+     -H "Content-Type: application/json" \
+     -X POST http://localhost:8080/email/send
+----
+
+common:graal-with-plugins.adoc[]
+
+:exclude-for-languages:groovy
+
+Set the same environment variables and run the native executable. Then send the same request to verify email delivery.
+
+For Gradle, run `build/native/nativeCompile/micronautguide`; for Maven, run `target/micronautguide`.
+
+[source,bash]
+----
+curl -i -d '{"to":"alice@example.com"}' \
+     -H "Content-Type: application/json" \
+     -X POST http://localhost:8080/email/send
+----
+
+:exclude-for-languages:
+
+== Learn More
+
+* https://docs.micronaut.io/latest/email/[Micronaut Email guide]
+* https://jakarta.ee/specifications/mail/[Jakarta Mail specification]
