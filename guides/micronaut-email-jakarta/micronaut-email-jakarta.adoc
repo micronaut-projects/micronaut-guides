@@ -4,9 +4,15 @@ https://docs.micronaut.io/5.1.x/email/[Micronaut Email] provides a provider-neut
 
 == Send Email with Jakarta Mail
 
-Create an `EmailController` that uses the Jakarta Mail integration's `EmailSender` to send a message. Sending email is blocking I/O, so run the controller on Micronaut's I/O thread pool. The endpoint accepts a recipient address and returns `202 Accepted` when sending succeeds or `422 Unprocessable Entity` if sending fails.
+Create an `EmailController` that uses the Jakarta Mail integration's `EmailSender` to send a message. SMTP sending is blocking I/O, so each language variant uses `@ExecuteOn` to keep it off the HTTP event loop. The endpoint sends to the address configured with `TO_EMAIL`; callers cannot choose a recipient. It returns `202 Accepted` when sending succeeds or `422 Unprocessable Entity` if sending fails.
+
+The example binds the server to loopback for local use. Secure the endpoint with authentication and rate limiting before exposing it.
 
 source:EmailController[]
+
+:only-for-languages:python
+The Python variant uses Pyronaut and GraalPy to call Micronaut Email's Java API, including its Jakarta Mail integration.
+:only-for-languages:
 
 The `email-javamail` feature adds `micronaut-email-javamail`, which provides the Jakarta Mail sender implementation for this application:
 
@@ -18,6 +24,8 @@ Configure the Gmail SMTP server and provide credentials through environment vari
 
 resource:application.properties[]
 
+STARTTLS is required, and the SMTP server identity is verified.
+
 Set the following environment variables before running the application:
 
 common:env-vars.adoc[]
@@ -27,11 +35,18 @@ common:env-vars.adoc[]
 export FROM_EMAIL='your.address@gmail.com'
 export FROM_NAME='Micronaut Email'
 export FROM_PASSWORD='your-app-password'
+export TO_EMAIL='alice@example.com'
 ----
 
 For Gmail SMTP, set `FROM_PASSWORD` to a Gmail app password. See https://support.google.com/mail/answer/185833?hl=en[Google's app password instructions].
 
+:exclude-for-languages:python
 The test replaces the transactional email sender with a mock that captures the message. It uses Jakarta Mail's `Message` type and does not connect to Gmail.
+:exclude-for-languages:
+
+:only-for-languages:python
+The Python test passes a fake email sender to the controller and does not connect to Gmail.
+:only-for-languages:
 
 test:EmailControllerTest[]
 
@@ -45,14 +60,12 @@ Send a message by making a `POST` request to `/email/send`:
 
 [source,bash]
 ----
-curl -i -d '{"to":"alice@example.com"}' \
-     -H "Content-Type: application/json" \
-     -X POST http://localhost:8080/email/send
+curl -i -X POST http://localhost:8080/email/send
 ----
 
 common:graal-with-plugins.adoc[]
 
-:exclude-for-languages:groovy
+:exclude-for-languages:groovy,python
 
 Set the same environment variables and run the native executable. Then send the same request to verify email delivery.
 
@@ -60,9 +73,7 @@ For Gradle, run `build/native/nativeCompile/micronautguide`; for Maven, run `tar
 
 [source,bash]
 ----
-curl -i -d '{"to":"alice@example.com"}' \
-     -H "Content-Type: application/json" \
-     -X POST http://localhost:8080/email/send
+curl -i -X POST http://localhost:8080/email/send
 ----
 
 :exclude-for-languages:

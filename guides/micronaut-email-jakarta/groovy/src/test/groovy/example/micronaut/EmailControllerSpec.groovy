@@ -1,3 +1,18 @@
+/*
+ * Copyright 2026 original authors
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * https://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 package example.micronaut
 
 import io.micronaut.context.annotation.Property
@@ -22,6 +37,7 @@ import static io.micronaut.http.HttpStatus.ACCEPTED
 @Property(name = 'FROM_EMAIL', value = 'bob@micronaut.example')
 @Property(name = 'FROM_PASSWORD', value = 'example-password')
 @Property(name = 'FROM_NAME', value = 'Micronaut Email')
+@Property(name = 'email.demo-recipient', value = 'alice@micronaut.example')
 @MicronautTest
 class EmailControllerSpec extends Specification {
 
@@ -34,7 +50,7 @@ class EmailControllerSpec extends Specification {
     void 'sends an email'() {
         when:
         HttpResponse<?> response = client.toBlocking().exchange(
-                HttpRequest.POST('/email/send', [to: 'alice@micronaut.example']))
+                HttpRequest.POST('/email/send', ''))
 
         then:
         ACCEPTED == response.status()
