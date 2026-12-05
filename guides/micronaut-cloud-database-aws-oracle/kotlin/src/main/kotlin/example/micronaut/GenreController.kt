@@ -35,30 +35,30 @@ import java.util.Optional
 import jakarta.validation.Valid
 import jakarta.validation.constraints.NotBlank
 
-@ExecuteOn(TaskExecutors.BLOCKING) // <1>
-@Controller("/genres") // <2>
-open class GenreController(private val genreRepository: GenreRepository) { //<3>
+@ExecuteOn(TaskExecutors.BLOCKING)
+@Controller("/genres")
+open class GenreController(private val genreRepository: GenreRepository) {
 
 
-    @Get("/{id}") //<4>
+    @Get("/{id}")
     fun show(id:Long): Optional<Genre> =
-        genreRepository.findById(id) // <5>
+        genreRepository.findById(id)
 
-    @Put // <6>
-    open fun update(@Body @Valid command: GenreUpdateCommand): HttpResponse<Genre> { // <7>
+    @Put
+    open fun update(@Body @Valid command: GenreUpdateCommand): HttpResponse<Genre> {
         val id = genreRepository.update(command.id, command.name)
 
         return HttpResponse
             .noContent<Genre>()
-            .header(HttpHeaders.LOCATION, id.location.path) // <8>
+            .header(HttpHeaders.LOCATION, id.location.path)
     }
 
-    @Get("/list") // <9>
-    open fun list(@Valid pageable: Pageable): List<Genre> = //<10>
+    @Get("/list")
+    open fun list(@Valid pageable: Pageable): List<Genre> =
         genreRepository.findAll(pageable).content
 
 
-    @Post // <11>
+    @Post
     open fun save(@Body("name") @NotBlank name: String) : HttpResponse<Genre> {
         val genre = genreRepository.save(name)
 
@@ -67,7 +67,7 @@ open class GenreController(private val genreRepository: GenreRepository) { //<3>
             .headers { headers -> headers.location(genre.location) }
     }
 
-    @Post("/ex") // <12>
+    @Post("/ex")
     open fun saveExceptions(@Body @NotBlank name: String): HttpResponse<Genre> {
         return try {
             val genre = genreRepository.saveWithException(name)
@@ -80,7 +80,7 @@ open class GenreController(private val genreRepository: GenreRepository) { //<3>
         }
     }
 
-    @Delete("/{id}") // <13>
+    @Delete("/{id}")
     @Status(HttpStatus.NO_CONTENT)
     fun delete(id: Long) = genreRepository.deleteById(id)
 

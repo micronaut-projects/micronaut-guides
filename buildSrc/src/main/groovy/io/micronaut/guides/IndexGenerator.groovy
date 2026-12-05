@@ -456,6 +456,16 @@ class IndexGenerator {
         String mavenImg = '<img src="./images/maven.svg" width="60" alt="Maven"/>'
         String gradleImg = '<img src="./images/gradle.svg" width="60" alt="Gradle"/>'
         String pyronautImg = '<img src="./images/pyronaut.svg" width="100" alt="Pyronaut"/>'
+        boolean hasGradleRow = guidesOptionList.find { GuidesOption option -> option.buildTool == BuildTool.GRADLE } != null
+        boolean hasMavenRow = guidesOptionList.find { GuidesOption option -> option.buildTool == BuildTool.MAVEN } != null
+        GuidesOption pyronautPythonOption = guidesOptionList.find { GuidesOption option ->
+            option.buildTool == BuildTool.PYRONAUT && option.language == Language.PYTHON
+        }
+        int pythonColumnRowSpan = (hasGradleRow ? 1 : 0) + (hasMavenRow ? 1 : 0)
+        boolean pyronautInPythonColumn = metadata.buildTools().contains(BuildTool.PYRONAUT) &&
+                pyronautPythonOption != null && pythonColumnRowSpan > 0
+        String pythonColumnCell = pyronautInPythonColumn ?
+                "<td rowspan='${pythonColumnRowSpan}' style='vertical-align: middle;'>${pyronautImg}<br>${guideLink(baseURL, metadata, pyronautPythonOption, 'Read')}</td>" : null
 
         String tableHtml = """\
 <table class='build-language-grid'>
@@ -481,7 +491,7 @@ class IndexGenerator {
             tableHtml += cell(baseURL, metadata, BuildTool.GRADLE, Language.JAVA, guidesOptionList)
             tableHtml += cell(baseURL, metadata, BuildTool.GRADLE, Language.KOTLIN, guidesOptionList)
             tableHtml += cell(baseURL, metadata, BuildTool.GRADLE, Language.GROOVY, guidesOptionList)
-            tableHtml += cell(baseURL, metadata, BuildTool.GRADLE, Language.PYTHON, guidesOptionList)
+            tableHtml += pyronautInPythonColumn ? pythonColumnCell : cell(baseURL, metadata, BuildTool.GRADLE, Language.PYTHON, guidesOptionList)
 
             tableHtml += """\
 </tr>
@@ -495,13 +505,19 @@ class IndexGenerator {
             tableHtml += cell(baseURL, metadata, BuildTool.MAVEN, Language.JAVA, guidesOptionList)
             tableHtml += cell(baseURL, metadata, BuildTool.MAVEN, Language.KOTLIN, guidesOptionList)
             tableHtml += cell(baseURL, metadata, BuildTool.MAVEN, Language.GROOVY, guidesOptionList)
-            tableHtml += cell(baseURL, metadata, BuildTool.MAVEN, Language.PYTHON, guidesOptionList)
+            if (pyronautInPythonColumn) {
+                if (!hasGradleRow) {
+                    tableHtml += pythonColumnCell
+                }
+            } else {
+                tableHtml += cell(baseURL, metadata, BuildTool.MAVEN, Language.PYTHON, guidesOptionList)
+            }
 
             tableHtml += """\
 </tr>
 """
         }
-        if (guidesOptionList.find {GuidesOption option -> option.buildTool == BuildTool.PYRONAUT }) {
+        if (!pyronautInPythonColumn && guidesOptionList.find {GuidesOption option -> option.buildTool == BuildTool.PYRONAUT }) {
             tableHtml += """\
 <tr>
 <td>${pyronautImg}</td>
