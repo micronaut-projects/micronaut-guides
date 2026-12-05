@@ -1,0 +1,297 @@
+:exclude-for-languages:python
+In this guide, you will create a Micronaut Data JDBC application in Java and connect it to an Oracle Database 19c Standard Edition 2 (SE2) instance on Amazon RDS. The application stores `Genre` records in Oracle and exposes CRUD operations over HTTP.
+:exclude-for-languages:
+:only-for-languages:python
+In this guide, you will create a Micronaut Data JDBC application in Python with Pyronaut and connect it to an Oracle Database 19c Standard Edition 2 (SE2) instance on Amazon RDS. The application stores `Genre` records in Oracle and exposes CRUD operations over HTTP.
+:only-for-languages:
+
+Amazon Relational Database Service (RDS) supports Oracle Database 26ai only in Enterprise Edition. Oracle 19c SE2 can use RDS’s License Included option, so you don’t need to buy a separate Oracle license. AWS still charges for the RDS instance and other resources. See the AWS documentation for https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Oracle.Concepts.database-versions.html[Oracle Database releases] and https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Oracle.Concepts.Licensing.html[Oracle licensing options].
+
+common:requirements.adoc[]
+
+* An https://aws.amazon.com/[AWS account] with permission to create and manage Amazon RDS and VPC resources.
+* The https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html[AWS CLI], configured for your account.
+* Oracle https://www.oracle.com/database/sqldeveloper/technologies/sqlcl/download/[SQLcl] installed locally. See the download page for installation instructions and verify the installation with `sql -version`.
+
+common:completesolution.adoc[]
+
+common:create-app-features.adoc[]
+
+=== Review Micronaut Data and Oracle JDBC Dependencies
+
+:exclude-for-languages:python
+The `data-jdbc`, `jdbc-hikari`, `flyway`, and `oracle` features add Micronaut Data JDBC, HikariCP, Flyway, and the Oracle JDBC driver to the generated project. The dependencies include `io.micronaut.data:micronaut-data-jdbc`, `io.micronaut.sql:micronaut-jdbc-hikari`, `io.micronaut.flyway:micronaut-flyway`, `org.flywaydb:flyway-database-oracle`, and `com.oracle.database.jdbc:ojdbc11`. They are already present in the generated Maven `pom.xml` or Gradle build file; do not add them again.
+:exclude-for-languages:
+
+:only-for-languages:python
+The `data-jdbc`, `jdbc-hikari`, `flyway`, and `oracle` features add Micronaut Data JDBC, HikariCP, Flyway, and the Oracle JDBC driver to the dependencies in `pyproject.toml`.
+:only-for-languages:
+
+=== Domain
+
+Create the `Genre` entity mapping to the `GENRE` table created by the Flyway migration:
+
+source:domain/Genre[]
+
+=== Repository
+
+:exclude-for-languages:python
+Create the Repository interface that uses the Oracle SQL dialect and exposes Micronaut Data's CRUD and pagination operations:
+:exclude-for-languages:
+:only-for-languages:python
+The Python repository uses the Oracle SQL dialect, inherits CRUD operations from `CrudRepository`, and adds a pageable `findAll` method:
+:only-for-languages:
+
+source:GenreRepository[]
+
+<1> Select the Oracle dialect so Micronaut Data generates Oracle-compatible SQL.
+:exclude-for-languages:python
+<2> `PageableRepository` provides CRUD and pagination methods for `Genre`.
+:exclude-for-languages:
+:only-for-languages:python
+<2> `CrudRepository` provides CRUD methods. The added `findAll(Pageable)` method supports pagination.
+:only-for-languages:
+
+=== Controller
+
+https://micronaut-projects.github.io/micronaut-validation/latest/guide/[Micronaut Validation] supports `jakarta.validation` annotations such as `@Valid` and `@NotBlank`. The `validation` feature selected for this guide adds the required dependencies to the generated project.
+
+:exclude-for-languages:python
+Create the controller to expose create, read, update, list, and delete operations under `/genres`:
+:exclude-for-languages:
+:only-for-languages:python
+Define route functions for create, read, update, list, and delete operations under `/genres`:
+:only-for-languages:
+
+source:GenreController[]
+
+=== Review Datasource and Schema Configuration
+
+:exclude-for-languages:python
+Micronaut Launch and the CLI generate `src/main/resources/application.properties` with the Oracle datasource defaults. Review the generated settings and confirm the driver, database type, and dialect are set as follows:
+
+resource:application.properties[tag=datasource]
+:exclude-for-languages:
+:only-for-languages:python
+Review the Oracle datasource settings in `config/application.toml` and confirm the driver, database type, and dialect are set as follows:
+
+resource:application.toml[tag=datasource]
+:only-for-languages:
+
+:exclude-for-languages:python
+Review the generated Flyway setting and confirm migrations are enabled at startup:
+
+resource:application.properties[tag=flyway]
+:exclude-for-languages:
+:only-for-languages:python
+Review the Flyway setting in `config/application.toml` and confirm migrations are enabled at startup:
+
+resource:application.toml[tag=flyway]
+:only-for-languages:
+
+Create the migration to populate an identity column supported by Oracle Database 19c:
+
+resource:db/migration/V1__schema.sql[]
+
+:only-for-languages:python
+When you run Python tests, Micronaut Test Resources starts an Oracle Database Free container. Docker must be running for those local tests:
+
+resource:application.toml[tag=testresources]
+:only-for-languages:
+
+== Provision Oracle Database 19c on Amazon Relational Database Service
+
+The commands below create a VPC, an internet gateway, two subnets in separate Availability Zones, a security group, and an RDS DB subnet group. The security group allows Oracle traffic only from your current public IP address.
+
+WARNING: This example makes the database instance publicly accessible for development. Restrict ingress to your IP address and remove the resources when you finish.
+
+=== Create the Network Resources
+
+Create the VPC and internet gateway, then route internet traffic through the gateway:
+
+[source,bash]
+----
+export VPC_ID=$(aws ec2 create-vpc --cidr-block 10.0.0.0/16 --query 'Vpc.VpcId' --output text)
+export IG_ID=$(aws ec2 create-internet-gateway --query 'InternetGateway.InternetGatewayId' --output text)
+aws ec2 attach-internet-gateway --internet-gateway-id "$IG_ID" --vpc-id "$VPC_ID"
+aws ec2 modify-vpc-attribute --enable-dns-hostnames --vpc-id "$VPC_ID"
+
+export RT_ID=$(aws ec2 describe-route-tables --filters "Name=vpc-id,Values=$VPC_ID" --query 'RouteTables[0].RouteTableId' --output text)
+aws ec2 create-route --route-table-id "$RT_ID" --destination-cidr-block 0.0.0.0/0 --gateway-id "$IG_ID"
+----
+
+Create a security group for Oracle traffic. The command finds your current public IP address and allows inbound traffic on port `1521` only from that address:
+
+[source,bash]
+----
+export SECURITY_GROUP_NAME=micronaut-guides-oracle-sg
+export SG_ID=$(aws ec2 create-security-group \
+    --group-name "$SECURITY_GROUP_NAME" \
+    --description "Security group for the Micronaut Oracle RDS guide" \
+    --vpc-id "$VPC_ID" --query 'GroupId' --output text)
+export LOCAL_IP=$(curl -s https://checkip.amazonaws.com)
+aws ec2 authorize-security-group-ingress --group-id "$SG_ID" \
+    --protocol tcp --port 1521 --cidr "${LOCAL_IP}/32"
+----
+
+Create two subnets in different Availability Zones and an RDS subnet group:
+
+[source,bash]
+----
+export SUBNET_GROUP_NAME=micronaut-guides-oracle-sng
+export AZ_0=$(aws ec2 describe-availability-zones --filters 'Name=state,Values=available' --query 'AvailabilityZones[0].ZoneName' --output text)
+export AZ_1=$(aws ec2 describe-availability-zones --filters 'Name=state,Values=available' --query 'AvailabilityZones[1].ZoneName' --output text)
+export SN0_ID=$(aws ec2 create-subnet --vpc-id "$VPC_ID" --cidr-block 10.0.0.0/20 --availability-zone "$AZ_0" --query 'Subnet.SubnetId' --output text)
+export SN1_ID=$(aws ec2 create-subnet --vpc-id "$VPC_ID" --cidr-block 10.0.16.0/20 --availability-zone "$AZ_1" --query 'Subnet.SubnetId' --output text)
+aws ec2 modify-subnet-attribute --subnet-id "$SN0_ID" --map-public-ip-on-launch
+aws ec2 modify-subnet-attribute --subnet-id "$SN1_ID" --map-public-ip-on-launch
+aws rds create-db-subnet-group --db-subnet-group-name "$SUBNET_GROUP_NAME" \
+    --db-subnet-group-description "Subnet group for the Micronaut Oracle RDS guide" \
+    --subnet-ids "$SN0_ID" "$SN1_ID"
+----
+
+=== Create an Oracle Database 19c SE2 Instance
+
+Choose a database name with no more than eight characters, a DB instance identifier, and an RDS master username. The `oracle-se2` engine uses Oracle Database Standard Edition 2.
+
+Set the following environment variables (replace the values with your choices):
+
+[source,bash]
+----
+export DB_INSTANCE_NAME=micronaut-guides-oracle
+export ADMIN_USERNAME=awsadmin
+export ADMIN_PASSWORD='replace-with-a-strong-password'
+export DB_NAME=MICRDB
+----
+
+Create the RDS instance with the `license-included` model. RDS selects the default Oracle SE2 engine version for your region:
+
+[source,bash]
+----
+aws rds create-db-instance \
+    --db-name "$DB_NAME" \
+    --db-instance-identifier "$DB_INSTANCE_NAME" \
+    --db-instance-class db.m5.large \
+    --engine oracle-se2 \
+    --master-username "$ADMIN_USERNAME" \
+    --master-user-password "$ADMIN_PASSWORD" \
+    --allocated-storage 20 \
+    --db-subnet-group-name "$SUBNET_GROUP_NAME" \
+    --vpc-security-group-ids "$SG_ID" \
+    --license-model license-included \
+    --publicly-accessible \
+    --output json
+----
+
+Wait for the instance to become available, then retrieve its endpoint:
+
+NOTE: Creating the RDS instance can take about 10 minutes or longer. The AWS CLI waiter prints no progress while it checks the instance every 30 seconds. Leave it running until it returns to the shell prompt.
+
+NOTE: Environment variables set with `export` are available only in the current terminal. To reconnect to an existing instance from a new terminal, set `DB_INSTANCE_NAME`, `ADMIN_USERNAME`, and `DB_NAME` to the values you used before, then run the endpoint lookup below. Do not run `create-db-instance` again.
+
+[source,bash]
+----
+aws rds wait db-instance-available --db-instance-identifier "$DB_INSTANCE_NAME"
+export ORACLEDB_HOST=$(aws rds describe-db-instances --db-instance-identifier "$DB_INSTANCE_NAME" \
+    --query 'DBInstances[0].Endpoint.Address' --output text)
+----
+
+=== Create the Application User
+
+NOTE: If you already created `awsuser` and granted its permissions on this RDS instance, skip this section. You only need to create the application user once.
+
+Connect to the database as the RDS master user. SQLcl prompts for the master password:
+
+[source,bash]
+----
+sql "$ADMIN_USERNAME@$ORACLEDB_HOST:1521/$DB_NAME"
+----
+
+At the SQLcl prompt, create the application schema user and grant it the permissions required by Flyway:
+
+[source,sql]
+----
+CREATE USER awsuser IDENTIFIED BY "M1cr0n4ut!db";
+GRANT CONNECT, RESOURCE TO awsuser;
+GRANT UNLIMITED TABLESPACE TO awsuser;
+EXIT;
+----
+
+Set the datasource environment variables. Use the same username and password that you assigned to the application user:
+
+NOTE: Run these exports in the terminal where you start the application. Repeat them when you open a new terminal.
+
+[source,bash]
+----
+export DATASOURCES_DEFAULT_URL="jdbc:oracle:thin:@${ORACLEDB_HOST}:1521/${DB_NAME}"
+export DATASOURCES_DEFAULT_USERNAME=awsuser
+export DATASOURCES_DEFAULT_PASSWORD='M1cr0n4ut!db'
+----
+
+Micronaut Framework maps these environment variables to `datasources.default.url`, `datasources.default.username`, and `datasources.default.password`. The URL uses the Oracle JDBC thin driver and the database service name.
+
+== Run the Application
+
+common:runapp-instructions.adoc[]
+
+Create a genre:
+
+[source,bash]
+----
+curl -X POST http://localhost:8080/genres \
+    -H 'Content-Type: application/json' \
+    -d '{"name":"music"}'
+----
+
+List the genres:
+
+[source,bash]
+----
+curl http://localhost:8080/genres/list
+----
+
+:exclude-for-languages:groovy,python
+common:graal-with-plugins.adoc[]
+
+:exclude-for-languages:groovy,python
+== Run and Test the Native Executable
+
+Run the native executable from the terminal where you set the datasource environment variables:
+
+:exclude-for-build:gradle
+[source,bash]
+----
+./target/micronautguide
+----
+:exclude-for-build:
+
+:exclude-for-build:maven
+[source,bash]
+----
+./build/native/nativeCompile/micronautguide
+----
+:exclude-for-build:
+
+Send the same `curl` requests from the <<run-the-application,Run the Application>> section to verify the native executable connects to the RDS database.
+:exclude-for-languages:
+
+== Clean Up
+
+Delete the DB instance and wait for deletion to finish:
+
+[source,bash]
+----
+aws rds delete-db-instance --db-instance-identifier "$DB_INSTANCE_NAME" --skip-final-snapshot
+aws rds wait db-instance-deleted --db-instance-identifier "$DB_INSTANCE_NAME"
+aws rds delete-db-subnet-group --db-subnet-group-name "$SUBNET_GROUP_NAME"
+aws ec2 delete-subnet --subnet-id "$SN0_ID"
+aws ec2 delete-subnet --subnet-id "$SN1_ID"
+aws ec2 delete-security-group --group-id "$SG_ID"
+aws ec2 detach-internet-gateway --internet-gateway-id "$IG_ID" --vpc-id "$VPC_ID"
+aws ec2 delete-internet-gateway --internet-gateway-id "$IG_ID"
+aws ec2 delete-vpc --vpc-id "$VPC_ID"
+----
+
+**Next Steps**
+
+Learn more about https://aws.amazon.com/rds/oracle/[Amazon RDS for Oracle] and https://micronaut-projects.github.io/micronaut-data/latest/guide/[Micronaut Data].
