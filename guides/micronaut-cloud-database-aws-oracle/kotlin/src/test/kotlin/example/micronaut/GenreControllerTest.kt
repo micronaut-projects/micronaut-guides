@@ -62,8 +62,8 @@ class GenreControllerTest(@Client("/") val client: HttpClient) { // <2>
 
         assertEquals("Microservices", genre.name)
 
-        var cmdRequest = HttpRequest.PUT("/genres", GenreUpdateCommand(2, "Micro-services"))
-        response = client.toBlocking().exchange(cmdRequest) // <5>
+        request = HttpRequest.PUT("/genres/2/Micro-services", "")
+        response = client.toBlocking().exchange(request) // <5>
 
         assertEquals(HttpStatus.NO_CONTENT, response.status())
 

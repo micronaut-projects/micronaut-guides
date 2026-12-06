@@ -98,7 +98,7 @@ class GenreControllerSpec extends Specification {
         genre.name == 'Microservices'
 
         when: "verify put/update operation"
-        request = HttpRequest.PUT('/genres', new GenreUpdateCommand(microservicesId, 'Micro-services'))
+        request = HttpRequest.PUT("/genres/${microservicesId}/Micro-services", '')
         response = client.toBlocking().exchange(request) //<5>
 
         then:

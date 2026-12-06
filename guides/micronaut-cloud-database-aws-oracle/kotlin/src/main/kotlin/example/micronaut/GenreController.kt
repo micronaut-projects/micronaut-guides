@@ -44,9 +44,9 @@ open class GenreController(private val genreRepository: GenreRepository) {
     fun show(id:Long): Optional<Genre> =
         genreRepository.findById(id)
 
-    @Put
-    open fun update(@Body @Valid command: GenreUpdateCommand): HttpResponse<Genre> {
-        val id = genreRepository.update(command.id, command.name)
+    @Put("/{id}/{name}")
+    open fun update(id: Long, name: String): HttpResponse<Genre> {
+        genreRepository.update(id, name)
 
         return HttpResponse
             .noContent<Genre>()

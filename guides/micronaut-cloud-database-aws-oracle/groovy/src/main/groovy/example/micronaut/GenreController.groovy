@@ -52,13 +52,13 @@ class GenreController {
                 .findById(id)
     }
 
-    @Put
-    HttpResponse update(@Body @Valid GenreUpdateCommand command) {
-        genreRepository.update(command.id, command.name)
+    @Put('/{id}/{name}')
+    HttpResponse<?> update(long id, String name) {
+        genreRepository.update(id, name)
 
         HttpResponse
                 .noContent()
-                .header(HttpHeaders.LOCATION, location(command.id).path)
+                .header(HttpHeaders.LOCATION, location(id).path)
     }
 
     @Get('/list')

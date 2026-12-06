@@ -24,7 +24,6 @@ from micronaut.scheduling.annotation import ExecuteOn
 
 from .domain.genre import Genre
 from .genre_repository import GenreRepository
-from .genre_update_command import GenreUpdateCommand
 
 Pageable = java.type("io.micronaut.data.model.Pageable")
 
@@ -38,11 +37,11 @@ def show(id: int) -> Genre | None:
 
 
 @ExecuteOn(TaskExecutors.BLOCKING)
-@Put("/genres")
-def update(command: Annotated[GenreUpdateCommand, Body, Valid]) -> HttpResponse:
-    genre_repository.update(command.id, command.name)
+@Put("/genres/{id}/{name}")
+def update(id: int, name: str) -> HttpResponse:
+    genre_repository.update(id, name)
     return HttpResponse.noContent().header(
-        HttpHeaders.LOCATION, f"/genres/{command.id}"
+        HttpHeaders.LOCATION, f"/genres/{id}"
     )
 
 

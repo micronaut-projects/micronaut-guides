@@ -59,10 +59,7 @@ def test_genre_crud_operations(client):
     assert response.status_code == 200
     assert response.json()["name"] == "Microservices"
 
-    response = client.put(
-        "/genres",
-        json={"id": genre_id, "name": "Micro-services"},
-    )  # <5>
+    response = client.put(f"/genres/{genre_id}/Micro-services")  # <5>
     assert response.status_code == 204
 
     response = client.get(f"/genres/{genre_id}")

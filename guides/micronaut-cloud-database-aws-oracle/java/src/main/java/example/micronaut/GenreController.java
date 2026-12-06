@@ -53,12 +53,12 @@ public class GenreController {
                 .findById(id);
     }
 
-    @Put
-    public HttpResponse update(@Body @Valid GenreUpdateCommand command) {
-        genreRepository.update(command.getId(), command.getName());
+    @Put("/{id}/{name}")
+    public HttpResponse<?> update(long id, String name) {
+        genreRepository.update(id, name);
         return HttpResponse
                 .noContent()
-                .header(HttpHeaders.LOCATION, location(command.getId()).getPath());
+                .header(HttpHeaders.LOCATION, location(id).getPath());
     }
 
     @Get("/list")

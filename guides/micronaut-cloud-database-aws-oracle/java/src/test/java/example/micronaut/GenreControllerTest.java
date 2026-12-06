@@ -77,7 +77,7 @@ public class GenreControllerTest {
 
         assertEquals("Microservices", genre.getName());
 
-        request = HttpRequest.PUT("/genres", new GenreUpdateCommand(id, "Micro-services"));
+        request = HttpRequest.PUT("/genres/" + id + "/Micro-services", "");
         response = client.toBlocking().exchange(request);  // <5>
 
         assertEquals(HttpStatus.NO_CONTENT, response.getStatus());
