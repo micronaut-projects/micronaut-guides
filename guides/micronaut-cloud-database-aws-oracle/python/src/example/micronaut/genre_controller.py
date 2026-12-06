@@ -54,7 +54,8 @@ def list(pageable: Annotated[Pageable, Valid]) -> list[Genre]:
 @ExecuteOn(TaskExecutors.BLOCKING)
 @Post("/genres")
 def save(genre: Annotated[Genre, Body, Valid]) -> HttpResponse[Genre]:
-    saved = genre_repository.save(genre)
+    genre_repository.insertGenre(genre.name)
+    saved = genre_repository.findGenreByName(genre.name).orElse(None)
     return HttpResponse.created(saved).header(
         HttpHeaders.LOCATION, f"/genres/{saved.id}"
     )

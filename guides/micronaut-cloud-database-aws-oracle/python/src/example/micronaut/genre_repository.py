@@ -16,19 +16,34 @@ from typing import Annotated
 
 import java
 from jakarta.validation.constraints import NotBlank
-from micronaut.data.annotation import Id
+from micronaut.data.annotation import Query
 from micronaut.data.jdbc.annotation import JdbcRepository
 from micronaut.data.model.query.builder.sql import Dialect
-from micronaut.data.repository import CrudRepository
+from micronaut.data.repository import GenericRepository
 
 from .domain.genre import Genre
 
 Pageable = java.type("io.micronaut.data.model.Pageable")
+Optional = java.type("java.util.Optional")
 
 
 @JdbcRepository(dialect=Dialect.ORACLE)  # <1>
-class GenreRepository(CrudRepository[Genre, int]):  # <2>
+class GenreRepository(GenericRepository[Genre, int]):  # <2>
 
+    @Query("SELECT id, name FROM genre WHERE id = :id")
+    def findById(self, id: int) -> Optional[Genre]: ...
+
+    @Query("SELECT id, name FROM genre")
     def findAll(self, pageable: Pageable) -> list[Genre]: ...
 
-    def update(self, id: Annotated[int, Id], name: Annotated[str, NotBlank]) -> int: ...
+    @Query("INSERT INTO genre (name) VALUES (:name)")
+    def insertGenre(self, name: Annotated[str, NotBlank]) -> int: ...
+
+    @Query("SELECT id, name FROM genre WHERE name = :name")
+    def findGenreByName(self, name: str) -> Optional[Genre]: ...
+
+    @Query("UPDATE genre SET name = :name WHERE id = :id")
+    def update(self, id: int, name: Annotated[str, NotBlank]) -> int: ...
+
+    @Query("DELETE FROM genre WHERE id = :id")
+    def deleteById(self, id: int) -> int: ...

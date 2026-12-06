@@ -12,6 +12,9 @@ common:requirements.adoc[]
 * An https://aws.amazon.com/[AWS account] with permission to create and manage Amazon RDS and VPC resources.
 * The https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html[AWS CLI], configured for your account.
 * Oracle https://www.oracle.com/database/sqldeveloper/technologies/sqlcl/download/[SQLcl] installed locally. See the download page for installation instructions and verify the installation with `sql -version`.
+:only-for-languages:python
+* Docker running when you run Python tests. Micronaut Test Resources uses Docker to start an Oracle Database Free container.
+:only-for-languages:
 
 common:completesolution.adoc[]
 
@@ -39,7 +42,7 @@ source:domain/Genre[]
 Create the Repository interface that uses the Oracle SQL dialect and exposes Micronaut Data's CRUD and pagination operations:
 :exclude-for-languages:
 :only-for-languages:python
-The Python repository uses the Oracle SQL dialect, inherits CRUD operations from `CrudRepository`, and adds a pageable `findAll` method:
+The Python repository uses the Oracle SQL dialect and `GenericRepository` to bind the repository to `Genre`. It declares SQL queries for the CRUD operations and accepts a `Pageable` argument for listing genres:
 :only-for-languages:
 
 source:GenreRepository[]
@@ -49,7 +52,7 @@ source:GenreRepository[]
 <2> `PageableRepository` provides CRUD and pagination methods for `Genre`.
 :exclude-for-languages:
 :only-for-languages:python
-<2> `CrudRepository` provides CRUD methods. The added `findAll(Pageable)` method supports pagination.
+<2> Bind the repository to the `Genre` entity and its integer ID type. The repository declares its operations explicitly.
 :only-for-languages:
 
 === Controller
@@ -94,7 +97,7 @@ Create the migration to populate an identity column supported by Oracle Database
 resource:db/migration/V1__schema.sql[]
 
 :only-for-languages:python
-When you run Python tests, Micronaut Test Resources starts an Oracle Database Free container. Docker must be running for those local tests:
+The Pyronaut CLI adds a startup timeout for the Oracle Test Resources container to `config/application.toml`. The Oracle Free resolver uses the Testcontainers-supported `gvenzl/oracle-free` image by default; you do not need to add `image-name` or `image-tag` settings.
 
 resource:application.toml[tag=testresources]
 :only-for-languages:
@@ -231,6 +234,10 @@ export DATASOURCES_DEFAULT_PASSWORD='M1cr0n4ut!db'
 Micronaut Framework maps these environment variables to `datasources.default.url`, `datasources.default.username`, and `datasources.default.password`. The URL uses the Oracle JDBC thin driver and the database service name.
 
 == Run the Application
+
+:only-for-languages:python
+NOTE: If Pyronaut fails with a GraalVM or GraalPy compatibility error, run `pyronaut doctor` to inspect your setup. If `JAVA_HOME` points to a different GraalVM installation, run `unset JAVA_HOME` in the terminal and retry.
+:only-for-languages:
 
 common:runapp-instructions.adoc[]
 
