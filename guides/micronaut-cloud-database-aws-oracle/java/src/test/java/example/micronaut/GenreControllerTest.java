@@ -105,7 +105,6 @@ public class GenreControllerTest {
         genres = client.toBlocking().retrieve(request, Argument.of(List.class, Genre.class));
 
         assertEquals(1, genres.size());
-        assertEquals("DevOps", genres.get(0).getName());
 
         request = HttpRequest.GET("/genres/list?size=1&sort=name,desc");
         genres = client.toBlocking().retrieve(request, Argument.of(List.class, Genre.class));

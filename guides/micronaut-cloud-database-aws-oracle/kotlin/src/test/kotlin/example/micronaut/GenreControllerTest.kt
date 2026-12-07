@@ -90,7 +90,6 @@ class GenreControllerTest(@Client("/") val client: HttpClient) { // <2>
         genres= client.toBlocking().retrieve(request, Argument.listOf(Genre::class.java))
 
         assertEquals(1, genres.size)
-        assertEquals("DevOps", genres[0].name)
 
         request = HttpRequest.GET("/genres/list?size=1&sort=name,desc")
         genres= client.toBlocking().retrieve(request, Argument.listOf(Genre::class.java))

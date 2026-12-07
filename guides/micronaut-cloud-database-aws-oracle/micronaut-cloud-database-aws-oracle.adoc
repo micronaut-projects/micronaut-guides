@@ -210,17 +210,17 @@ Connect to the database as the RDS master user. SQLcl prompts for the master pas
 sql "$ADMIN_USERNAME@$ORACLEDB_HOST:1521/$DB_NAME"
 ----
 
-At the SQLcl prompt, create the application schema user and grant it the permissions required by Flyway:
+At the SQLcl prompt, replace `replace-with-a-strong-password` with a strong password of your choice. Use the same password when configuring the application datasource:
 
 [source,sql]
 ----
-CREATE USER awsuser IDENTIFIED BY "M1cr0n4ut!db";
+CREATE USER awsuser IDENTIFIED BY "replace-with-a-strong-password";
 GRANT CONNECT, RESOURCE TO awsuser;
 GRANT UNLIMITED TABLESPACE TO awsuser;
 EXIT;
 ----
 
-Set the datasource environment variables. Use the same username and password that you assigned to the application user:
+Set the datasource environment variables, replacing the password placeholder with the same password you used to create `awsuser`:
 
 NOTE: Run these exports in the terminal where you start the application. Repeat them when you open a new terminal.
 
@@ -228,7 +228,7 @@ NOTE: Run these exports in the terminal where you start the application. Repeat 
 ----
 export DATASOURCES_DEFAULT_URL="jdbc:oracle:thin:@${ORACLEDB_HOST}:1521/${DB_NAME}"
 export DATASOURCES_DEFAULT_USERNAME=awsuser
-export DATASOURCES_DEFAULT_PASSWORD='M1cr0n4ut!db'
+export DATASOURCES_DEFAULT_PASSWORD='replace-with-a-strong-password'
 ----
 
 Micronaut Framework maps these environment variables to `datasources.default.url`, `datasources.default.username`, and `datasources.default.password`. The URL uses the Oracle JDBC thin driver and the database service name.

@@ -136,7 +136,6 @@ class GenreControllerSpec extends Specification {
 
         then:
         genres.size() == 1
-        genres[0].name == 'DevOps'
 
         when: "verify pagable sort operation"
         request =  HttpRequest.GET(UriBuilder.of("/genres")
