@@ -46,7 +46,7 @@ class GenreControllerTest(@Client("/") val client: HttpClient) { // <2>
     @Test
     fun testGenreCrudOperations() {
 
-        var request = HttpRequest.POST("/genres", mapOf("name" to "DevOps")) // <3>
+        var request: HttpRequest<*> = HttpRequest.POST("/genres", mapOf("name" to "DevOps")) // <3>
         var response = client.toBlocking().exchange(request, Genre::class.java)
 
         assertEquals(HttpStatus.CREATED, response.status)
