@@ -96,19 +96,9 @@ az acr login --name $REPO_NAME
 
 === Build Native Images
 
-Build images for the `amd64` CPU architecture required by AKS.
+AKS nodes use the `amd64` architecture, so native images in the containers must match it. The commands below use https://docs.docker.com/build/building/multi-platform/[Docker Buildx] with `--platform linux/amd64` to build images for AKS, even when your local host has a different architecture.
 
-If you are building on an ARM-based Mac and the AKS nodes report `amd64`, set `DOCKER_DEFAULT_PLATFORM` before running either build loop:
-
-[source,bash]
-----
-export DOCKER_DEFAULT_PLATFORM=linux/amd64
-----
-
-The native executables in the containers must match the node architecture.
-If a container exits with `exec format error`, rebuild and push the images for the AKS node architecture.
-
-Build a native Docker image for each application, tag it with the ACR login server, and push it to ACR:
+Generate a Dockerfile for each native image, then use Buildx with `--platform linux/amd64` to build and push images to ACR:
 
 :exclude-for-build:maven
 [source,bash]
@@ -116,9 +106,13 @@ Build a native Docker image for each application, tag it with the ACR login serv
 for service in users orders api; do
   (
     cd "$service" &&
-    sh ./gradlew clean dockerBuildNative &&
-    docker tag "${service}:latest" "${REPO_NAME}.azurecr.io/${service}:latest" &&
-    docker push "${REPO_NAME}.azurecr.io/${service}:latest"
+    sh ./gradlew clean jar dockerfileNative &&
+    docker buildx build \
+      --platform linux/amd64 \
+      --tag "${REPO_NAME}.azurecr.io/${service}:latest" \
+      --push \
+      --file build/docker/native-main/DockerfileNative \
+      build/docker/native-main
   ) || break
 done
 ----
@@ -131,13 +125,24 @@ done
 for service in users orders api; do
   (
     cd "$service" &&
-    sh ./mvnw clean package -Dpackaging=docker-native -Pgraalvm &&
-    docker tag "${service}:latest" "${REPO_NAME}.azurecr.io/${service}:latest" &&
-    docker push "${REPO_NAME}.azurecr.io/${service}:latest"
+    sh ./mvnw clean mn:dockerfile -Dpackaging=docker-native -Pgraalvm &&
+    docker buildx build \
+      --platform linux/amd64 \
+      --tag "${REPO_NAME}.azurecr.io/${service}:latest" \
+      --push \
+      --file target/Dockerfile \
+      target
   ) || break
 done
 ----
 :exclude-for-build:
+
+If the services are already deployed, restart them after pushing rebuilt images so AKS pulls the new image tags:
+
+[source,bash]
+----
+kubectl rollout restart deployment/users deployment/orders deployment/api -n micronaut-k8s
+----
 
 == Update Kubernetes Manifests
 
