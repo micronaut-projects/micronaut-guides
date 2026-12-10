@@ -10,6 +10,7 @@ The guide demonstrates how to use Kubernetes Service Discovery and Distributed C
 
 **Prerequisites**
 
+* A Linux operating system running on an AMD64 (`x86_64`) host.
 * JDK 25 or higher. See https://graal.cloud/gdk/get-started/setting-up-desktop/[Setting up Your Desktop].
 * An Azure account. See https://graal.cloud/gdk/get-started/setting-up-cloud-accounts/[Setting up Your Cloud Accounts].
 * The Azure CLI. Follow the https://learn.microsoft.com/en-us/cli/azure/install-azure-cli[Azure documentation^] for installing or updating the latest version of the Azure CLI.
@@ -96,9 +97,9 @@ az acr login --name $REPO_NAME
 
 === Build Native Images
 
-AKS nodes use the `amd64` architecture, so native images in the containers must match it. The commands below use https://docs.docker.com/build/building/multi-platform/[Docker Buildx] with `--platform linux/amd64` to build images for AKS, even when your local host has a different architecture.
+AKS nodes use the `amd64` architecture, so native images in the containers must match it.
 
-Generate a Dockerfile for each native image, then use Buildx with `--platform linux/amd64` to build and push images to ACR:
+Generate a Dockerfile for each native image, then build and push it to ACR:
 
 :exclude-for-build:maven
 [source,bash]
@@ -107,12 +108,11 @@ for service in users orders api; do
   (
     cd "$service" &&
     sh ./gradlew clean jar dockerfileNative &&
-    docker buildx build \
-      --platform linux/amd64 \
+    docker build \
       --tag "${REPO_NAME}.azurecr.io/${service}:latest" \
-      --push \
       --file build/docker/native-main/DockerfileNative \
-      build/docker/native-main
+      build/docker/native-main &&
+    docker push "${REPO_NAME}.azurecr.io/${service}:latest"
   ) || break
 done
 ----
@@ -126,12 +126,11 @@ for service in users orders api; do
   (
     cd "$service" &&
     sh ./mvnw clean mn:dockerfile -Dpackaging=docker-native -Pgraalvm &&
-    docker buildx build \
-      --platform linux/amd64 \
+    docker build \
       --tag "${REPO_NAME}.azurecr.io/${service}:latest" \
-      --push \
       --file target/Dockerfile \
-      target
+      target &&
+    docker push "${REPO_NAME}.azurecr.io/${service}:latest"
   ) || break
 done
 ----
