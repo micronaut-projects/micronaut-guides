@@ -13,6 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+//tag::imports[]
 package example.micronaut;
 
 import io.micronaut.http.HttpHeaders;
@@ -35,6 +36,7 @@ import java.net.URI;
 import java.util.Optional;
 
 import static io.micronaut.http.MediaType.IMAGE_JPEG_TYPE;
+//end::imports[]
 
 //tag::begin-class[]
 @Controller(ProfilePicturesController.PREFIX) // <1>
