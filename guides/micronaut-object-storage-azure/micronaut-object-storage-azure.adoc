@@ -1,11 +1,6 @@
 This guide shows how to create a Micronaut® application that stores, retrieves, and deletes user profile pictures in Azure Blob Storage using the Micronaut Object Storage API.
 
-The Micronaut Object Storage API provides a uniform API to create, read, and delete objects in the major cloud providers:
-
-* Oracle Cloud Infrastructure Object Storage
-* Amazon S3
-* Google Cloud Storage
-* Azure Blob Storage
+The https://micronaut-projects.github.io/micronaut-object-storage/latest/guide/[Micronaut Object Storage API] provides a uniform API to create, read, and delete objects in the major cloud providers.
 
 Using this API enables the creation of portable applications that can work with different cloud providers.
 
@@ -20,15 +15,11 @@ To complete this guide, you will need the following:
 
 common:completesolution.adoc[]
 
-== Create the Application
-
-Create a Micronaut application with the `object-storage-azure` feature. It adds the `io.micronaut.objectstorage:micronaut-object-storage-azure` dependency and the Azure implementation of the Micronaut Object Storage API.
-
 common:create-app-features.adoc[]
 
 == Set Up Azure Resources
 
-Log in to Azure if you have not already:
+Log in to Azure:
 
 [source,bash]
 ----
@@ -81,7 +72,7 @@ az storage account create \
 
 === Grant Blob Data Access
 
-Assign yourself the Storage Blob Data Contributor role on the storage account. This allows the application and Azure CLI to upload, retrieve, and delete blobs in its containers:
+Assign yourself the Storage Blob Data Contributor role on the storage account. This allows the application and Azure CLI to upload, retrieve, and delete files in its containers:
 
 [source,bash]
 ----
@@ -107,11 +98,11 @@ az storage container create \
 
 == Configure the Application
 
-Configure the container and the storage account endpoint in `src/main/resources/application.properties`:
+Add the container and storage account endpoint to `src/main/resources/application.properties`:
 
 resource:application.properties[tag=object-storage]
 
-The default container name is `profile-pictures`, and the endpoint uses the storage account name set in `STORAGE_NAME`. Keep the account name and endpoint consistent with the values used when creating the Azure resources.
+The container defaults to `profile-pictures`. Set `STORAGE_NAME` to the Azure Storage account name you created, in the same terminal environment used to start the application. If you start the application from a new terminal, export `STORAGE_NAME` there too.
 
 For other authentication options, see the https://micronaut-projects.github.io/micronaut-azure/latest/guide/[Micronaut Azure documentation].
 
@@ -125,9 +116,11 @@ The application exposes endpoints to upload, retrieve, and delete profile pictur
 
 external:micronaut-object-storage-base/controller-api.adoc[]
 
-Implement the API using `ObjectStorageOperations`, the cloud-independent API for object storage operations:
+Implement the API in `ProfilePicturesController.java` using `ObjectStorageOperations`, the cloud-independent API for object storage operations. Start with the controller class and its dependencies:
 
-source:ProfilePicturesController[tags=begin-class|end-class]
+source:ProfilePicturesController[tags=imports|begin-class|end-class]
+
+Add each endpoint method below inside the controller class, before its final closing brace.
 
 callout:controller[arg0=/pictures]
 callout:executes-on[]
@@ -136,7 +129,7 @@ callout:object-storage-host-resolver[]
 
 === Upload a Profile Picture
 
-The upload endpoint receives a multipart file and a `userId`, stores the file with the key `userId.jpg`, and returns the object's `ETag` and location:
+Add the `upload` method and its helper methods to `ProfilePicturesController.java`. It receives a multipart file and a `userId`, stores the file with the key `userId.jpg`, and returns the object's `ETag` and location:
 
 source:ProfilePicturesController[tags=upload,indent=0]
 
@@ -148,7 +141,7 @@ callout:object-storage-response[]
 
 === Download a Profile Picture
 
-The download endpoint retrieves the object and streams it to the client:
+Add the `download` method and its helper method to `ProfilePicturesController.java`. It retrieves the object and streams it to the client:
 
 source:ProfilePicturesController[tags=download,indent=0]
 
@@ -156,7 +149,7 @@ callout:object-storage-entry-to-response[arg0=ObjectStorageEntry]
 
 === Delete a Profile Picture
 
-The delete endpoint removes the object with the matching key:
+Add the `delete` method to `ProfilePicturesController.java`. It removes the object with the matching key:
 
 source:ProfilePicturesController[tags=delete,indent=0]
 
@@ -164,7 +157,16 @@ common:runapp.adoc[]
 
 == Test the Application
 
-Start the application, then use a local JPEG file named `profile.jpg` for these requests.
+While the application is running, open a second terminal, and export these variables:
+
+[source,bash]
+----
+export STORAGE_NAME=micronautguideblob123
+export CONTAINER_NAME=profile-pictures
+----
+
+Replace `micronautguideblob123` if you used a different storage account name.
+Save a JPEG image as `$HOME/Pictures/profile.jpg` before running the following requests.
 
 === Upload a Profile Picture
 
@@ -172,7 +174,7 @@ Upload the file using a unique user ID:
 
 [source,bash]
 ----
-curl -i -F "fileUpload=@profile.jpg" http://localhost:8080/pictures/user_name
+curl -i -F "fileUpload=@$HOME/Pictures/profile.jpg" http://localhost:8080/pictures/profile
 ----
 
 The response includes the object's location and `ETag`.
@@ -190,11 +192,11 @@ az storage blob list \
 
 === Download a Profile Picture
 
-Download the picture. The response includes a `Content-Disposition` header that saves it as `user_name.jpg`:
+Download the picture and save it in your `Pictures` directory as `user_name.jpg`:
 
 [source,bash]
 ----
-curl http://localhost:8080/pictures/user_name -O -J
+curl http://localhost:8080/pictures/user_name --output "$HOME/Pictures/user_name.jpg"
 ----
 
 === Delete a Profile Picture
@@ -218,6 +220,33 @@ az storage blob list \
 ----
 
 common:graal-with-plugins.adoc[]
+
+=== Run and Test the Native Executable
+
+In the same terminal, run the native executable. Make sure `STORAGE_NAME` is set in that terminal.
+
+:exclude-for-build:maven
+
+[source,bash]
+----
+export STORAGE_NAME=micronautguideblob123
+./build/native/nativeCompile/micronautguide
+----
+
+:exclude-for-build:
+
+:exclude-for-build:gradle
+
+[source,bash]
+----
+export STORAGE_NAME=micronautguideblob123
+./target/micronautguide
+----
+
+:exclude-for-build:
+
+Replace `micronautguideblob123` if you used a different storage account name.
+Keep the native application running, open a second terminal, and repeat the upload, download, delete, and Azure CLI verification steps in <<test-the-application,Test the Application>>.
 
 == Clean Up Azure Resources
 

@@ -13,6 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+//tag::imports[]
 package example.micronaut;
 
 import io.micronaut.http.HttpRequest;
@@ -29,6 +30,7 @@ import io.micronaut.http.HttpStatus;
 import io.micronaut.http.annotation.Status;
 import java.net.URI;
 import java.util.Optional;
+//end::imports[]
 
 //tag::class[]
 public interface ProfilePicturesApi {
