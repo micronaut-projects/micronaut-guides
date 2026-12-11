@@ -1,0 +1,218 @@
+common:header-top.adoc[]
+
+**Introduction**
+
+This guide shows how to deploy a Micronaut® application, consisting of three microservices, to the https://learn.microsoft.com/en-us/azure/aks/what-is-aks[Azure Kubernetes Service (AKS)^] using the https://micronaut-projects.github.io/micronaut-kubernetes/latest/guide/[Micronaut Kubernetes project].
+
+Azure Kubernetes Service (AKS) is a managed Kubernetes service for deploying containerized applications to the cloud.
+
+The guide demonstrates how to use Kubernetes Service Discovery and Distributed Configuration to connect three microservices, and discover how Micronaut integration with Kubernetes simplifies deployment to AKS.
+
+**Prerequisites**
+
+* A Linux operating system running on an AMD64 (`x86_64`) host.
+* JDK 25 or higher. See https://graal.cloud/gdk/get-started/setting-up-desktop/[Setting up Your Desktop].
+* An Azure account. See https://graal.cloud/gdk/get-started/setting-up-cloud-accounts/[Setting up Your Cloud Accounts].
+* The Azure CLI. Follow the https://learn.microsoft.com/en-us/cli/azure/install-azure-cli[Azure documentation^] for installing or updating the latest version of the Azure CLI.
+* An Azure user with sufficient permissions to create and manage AKS and https://learn.microsoft.com/en-us/azure/container-registry/container-registry-intro[Azure Container Registry (ACR)^].
+* A Docker-API compatible container runtime such as https://docs.rancherdesktop.io/getting-started/installation/[Rancher Desktop] or https://www.docker.io/gettingstarted/[Docker] installed and running.
+* https://kubernetes.io/docs/reference/kubectl/[`kubectl`] to deploy the application to AKS.
+
+== Download the Example Application
+
+* link:@sourceDir@.zip[Download] and unzip the source.
+
+The application consists of three microservices:
+
+* _users_ - contains customer data that can place orders on items, also a new customer can be created. It requires HTTP basic authentication to access it.
+* _orders_ - contains all orders that customers have created as well as available items that customers can order. This microservice also enables the creation of new orders. It requires HTTP basic authentication to access it.
+* _api_ - acts as a gateway to the _orders_ and _users_ services. It combines results from both services and checks data when a customer creates a new order.
+
+== Prepare Azure Resources
+
+Set environment variables for the Azure region, resource group, Azure Container Registry (ACR), and AKS cluster. ACR names must be globally unique and contain only lowercase letters and numbers.
+
+[source,bash]
+----
+export LOCATION=eastus
+export RESOURCE_GROUP_NAME=micronaut-k8s-resources
+export REPO_NAME=micronautk8s12345 # Change this to a globally unique name using lowercase letters and numbers
+export AKS_CLUSTER_NAME=micronaut-k8s
+----
+
+Create the resource group:
+
+[source,bash]
+----
+az group create --location $LOCATION --name $RESOURCE_GROUP_NAME
+----
+
+Register the Azure resource providers required by ACR and AKS:
+
+[source,bash]
+----
+az provider register --namespace Microsoft.ContainerRegistry --wait
+az provider register --namespace Microsoft.ContainerService --wait
+az provider register --namespace Microsoft.Compute --wait
+----
+
+Create an ACR registry:
+
+[source,bash]
+----
+az acr create --name $REPO_NAME --resource-group $RESOURCE_GROUP_NAME --sku Basic
+----
+
+Create the AKS cluster and grant it permission to pull images from ACR with `--attach-acr`:
+
+[source,bash]
+----
+az aks create --name $AKS_CLUSTER_NAME --resource-group $RESOURCE_GROUP_NAME \
+  --node-count 1 --dns-name-prefix=micronaut-k8s --attach-acr $REPO_NAME \
+  --node-vm-size Standard_L8as_v3 --generate-ssh-keys
+----
+
+The cluster creation can take several minutes. Configure `kubectl` to connect to the cluster and check that its node is ready:
+
+[source,bash]
+----
+az aks get-credentials --resource-group $RESOURCE_GROUP_NAME --name $AKS_CLUSTER_NAME
+kubectl get nodes
+----
+
+== Build and Publish Native Container Images
+
+=== Install GraalVM
+
+common:install-graalvm-sdkman.adoc[]
+
+=== Log in to ACR
+
+Log in to ACR. The AKS cluster is already configured to pull images from this registry:
+
+[source,bash]
+----
+az acr login --name $REPO_NAME
+----
+
+=== Build Native Images
+
+AKS nodes use the `amd64` architecture, so native images in the containers must match it.
+
+Generate a Dockerfile for each native image, then build and push it to ACR:
+
+:exclude-for-build:maven
+[source,bash]
+----
+for service in users orders api; do
+  (
+    cd "$service" &&
+    sh ./gradlew clean jar dockerfileNative &&
+    docker build \
+      --tag "${REPO_NAME}.azurecr.io/${service}:latest" \
+      --file build/docker/native-main/DockerfileNative \
+      build/docker/native-main &&
+    docker push "${REPO_NAME}.azurecr.io/${service}:latest"
+  ) || break
+done
+----
+:exclude-for-build:
+
+:exclude-for-build:gradle
+
+[source,bash]
+----
+for service in users orders api; do
+  (
+    cd "$service" &&
+    sh ./mvnw clean mn:dockerfile -Dpackaging=docker-native -Pgraalvm &&
+    docker build \
+      --tag "${REPO_NAME}.azurecr.io/${service}:latest" \
+      --file target/Dockerfile \
+      target &&
+    docker push "${REPO_NAME}.azurecr.io/${service}:latest"
+  ) || break
+done
+----
+:exclude-for-build:
+
+If the services are already deployed, restart them after pushing rebuilt images so AKS pulls the new image tags:
+
+[source,bash]
+----
+kubectl rollout restart deployment/users deployment/orders deployment/api -n micronaut-k8s
+----
+
+== Update Kubernetes Manifests
+
+The completed solution includes `users/k8s.yml`, `orders/k8s.yml`, and `api/k8s.yml`. Before applying these manifests, replace `<acr-name>` in each image path with the value of `$REPO_NAME`, without the angle brackets. The manifests use the `micronaut-k8s` namespace and the `micronaut-service` service account from `auth.yml`. The `users` and `orders` services use `NodePort`; the `api` service uses `LoadBalancer`.
+
+[source,yaml]
+----
+echo $REPO_NAME
+----
+
+The deployment image references should follow this pattern:
+
+[source,yaml]
+----
+image: <acr-name>.azurecr.io/<service>:latest
+----
+
+The `imagePullPolicy` is `Always`, so Kubernetes checks ACR for the latest image.
+
+== Deploy Microservices to AKS
+
+=== Deploy Each Microservice
+
+Apply the RBAC resources and secret configuration used by the Micronaut Kubernetes integration, then deploy each service:
+
+[source,bash]
+----
+kubectl apply -f auth.yml
+kubectl apply -f users/k8s.yml
+kubectl apply -f orders/k8s.yml
+kubectl apply -f api/k8s.yml
+----
+
+If you update the image paths after applying these manifests, run the same `kubectl apply` commands again so the deployments use the updated paths.
+
+Check that all pods are running and that the API service has an external IP address:
+
+[source,bash]
+----
+kubectl get pods -n=micronaut-k8s
+kubectl get services -n=micronaut-k8s
+----
+
+If the API service's `EXTERNAL-IP` is `<pending>`, wait a short time and check again. Set the API URL using the external IP and print it to confirm the value:
+
+[source,bash]
+----
+export API_URL="http://$(kubectl get svc api -n=micronaut-k8s -o jsonpath='{.status.loadBalancer.ingress[0].ip}'):8080"
+echo "$API_URL"
+----
+
+=== Test Microservices
+
+external:micronaut-k8s/verify.adoc[]
+
+== Clean Up
+
+If you want to delete the Kubernetes namespace before deleting the cluster, run:
+
+[source,bash]
+----
+kubectl delete namespace micronaut-k8s
+----
+
+Delete the resource group to remove the AKS cluster, ACR registry, and other resources created for this guide:
+
+[source,bash]
+----
+az group delete --name $RESOURCE_GROUP_NAME --yes
+----
+
+**Next Steps**
+
+Read more about the https://micronaut-projects.github.io/micronaut-kubernetes/latest/guide/[Micronaut Kubernetes module] and https://learn.microsoft.com/en-us/azure/aks/what-is-aks[Azure Kubernetes Service (AKS)^].
