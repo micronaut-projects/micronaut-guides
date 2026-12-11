@@ -17,7 +17,7 @@ class ThemeProcessor {
     private static final String HTML_SECT1 = "<div class=\"sect1\">"
     private static final String HTML_DIV_COL_MD_8 = "</div></div><div class=\"row\"><div class=\"col-md-12\">"
 
-    static void applyThemes(File template, File dist,
+    static void applyThemes(File template, File asciidoc, File dist,
                             File guidesFolder, String metadataConfigName) {
 
         String templateText = template.text
@@ -38,12 +38,16 @@ class ThemeProcessor {
                 String text = templateText
                 String folder = GuideProjectGenerator.folderName(metadata.slug, guidesOption)
                 try {
+                    File source = new File(asciidoc.path, folder + ".html")
                     File output = new File(dist.path, folder + ".html")
-                    String html = output.text
+                    String html = source.text
 
                     String toc = html.find(TOC_REGEX){match, table -> table } ?: ''
 
                     String content =  html.find(CONTENT_REGEX){match, content -> content } ?: ''
+                    if (content == '') {
+                        throw new IllegalStateException("Could not extract guide content from ${source.path}")
+                    }
 
                     content = content == '' ? '' : '''\
 <div class="sect1">
