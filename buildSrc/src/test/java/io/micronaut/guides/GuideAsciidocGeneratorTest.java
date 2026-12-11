@@ -85,6 +85,20 @@ class GuideAsciidocGeneratorTest {
                 ))
         );
 
+        Path pythonSources = Files.createDirectories(inputDir.resolve("python/src/example/micronaut"));
+        Files.writeString(pythonSources.resolve("hello_controller.py"), """
+                # Copyright 2017-2026 original authors
+                #
+                # Licensed under the Apache License, Version 2.0 (the "License");
+
+                from micronaut.http.annotation import Get
+                """);
+        Path pythonTests = Files.createDirectories(inputDir.resolve("python/tests/example/micronaut"));
+        Files.writeString(pythonTests.resolve("test_hello_controller.py"), """
+                # A comment that is not a license header
+                import pytest
+                """);
+
         GuideAsciidocGenerator.generate(guide, inputDir.toFile(), outputDir.toFile(), Path.of("..").toAbsolutePath().toFile());
 
         String javaOutput = Files.readString(outputDir.resolve("macro-test-gradle-java.adoc"));
@@ -110,5 +124,7 @@ class GuideAsciidocGeneratorTest {
         assertFalse(pythonOutput.contains("Micronaut application"));
         assertTrue(pythonOutput.contains("src/example/micronaut/hello_controller.py"));
         assertTrue(pythonOutput.contains("tests/example/micronaut/test_hello_controller.py"));
+        assertTrue(pythonOutput.contains("src/example/micronaut/hello_controller.py[lines=5..-1]"));
+        assertTrue(pythonOutput.contains("tests/example/micronaut/test_hello_controller.py[]"));
     }
 }
