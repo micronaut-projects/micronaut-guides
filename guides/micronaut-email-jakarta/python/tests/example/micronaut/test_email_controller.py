@@ -35,5 +35,5 @@ def test_sends_email():
 
     assert response.status() == HttpStatus.ACCEPTED  # <3>
     assert email_sender.email is not None  # <4>
-    recipient = email_sender.email.getTo().iterator().next()
+    recipient = email_sender.email.getTo().orElseThrow().iterator().next()
     assert recipient.getEmail() == "alice@micronaut.example"
