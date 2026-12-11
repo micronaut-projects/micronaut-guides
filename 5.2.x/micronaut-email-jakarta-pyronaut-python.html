@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+    <meta name='robots' content='index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1'/>
+    <title>Send Emails with Jakarta Mail from the Micronaut Framework</title>
+    <link rel='stylesheet' id='wp-block-library-css' href='https://legacy.micronaut.io/wp-includes/css/dist/block-library/style.min.css' type='text/css' media='all'/>
+    <link rel='stylesheet' id='fonts-fira-sans-css' href='https://fonts.googleapis.com/css2?family=Fira+Sans%3Awght%40300%3B500&#038;display=swap&#038;ver=5.7' type='text/css' media='all'/>
+    <link rel='stylesheet' id='micronaut-style-css' href='https://legacy.micronaut.io/wp-content/themes/micronaut/style.min.css' type='text/css' media='all'/>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+    <link rel="icon" href="https://legacy.micronaut.io/wp-content/uploads/2021/02/favicon.ico" type="image/png">
+    <link rel="shortcut icon" href="https://legacy.micronaut.io/wp-content/uploads/2021/02/favicon.ico" type="image/png">
+    <link rel="alternate" type="application/rss+xml" title="Micronaut Guides RSS Feed" href="https://micronaut-projects.github.io/micronaut-guides/latest/rss.xml" />
+    <link rel="alternate" type="application/json" title="Micronaut Guides JSON Feed" href="https://micronaut-projects.github.io/micronaut-guides/latest/feed.json" />
+    <link href="coderay.css" rel="stylesheet" />
+    <link href="rouge-github.css" rel="stylesheet" />
+    <link href="guide.css" rel="stylesheet" />
+    <script src="lunr.js"></script>
+    <script src="guide.js"></script>
+    <meta name="twitter:card" content="summary_large_image"/>
+    <meta name="twitter:image" content="https://micronaut-projects.github.io/micronaut-guides/latest/images/cards/micronauttwittercard.png"/>
+    <meta name="twitter:creator" content="@micronautfw"/>
+    <meta name="twitter:site" content="@micronautfw"/>
+    <meta name="twitter:title" content="Send Emails with Jakarta Mail from the Micronaut Framework"/>
+    <meta name="twitter:description" content="Learn how to send email through Gmail SMTP with the Micronaut Email Jakarta Mail integration."/>
+</head>
+<body class="page-template page-template-page-sidebar page-template-page-sidebar-php page page-parent guide">
+
+<header id="header">
+
+    <div class="container">
+
+        <nav class="navbar navbar-expand-lg navbar-dark">
+
+            <button class="collapsed" type="button" data-toggle="collapse" data-target="#nav" aria-expanded="false">
+                <span></span>
+            </button>
+
+            <a class="navbar-brand" href="https://micronaut.io">
+                <img src="https://legacy.micronaut.io/wp-content/uploads/2020/11/MIcronautLogo_Horizontal.svg" alt="Micronaut framework"/>
+            </a>
+
+            <div class="collapse navbar-collapse" id="nav">
+
+                <ul class="navbar-nav ml-auto">
+
+                    <li id="menu-item-2865" class="menu-item menu-item-type-post_type menu-item-object-page menu-item-2865 nav-item"><a href="https://micronaut.io/download/" class="nav-link">Download</a></li>
+                    <li id="menu-item-2868" class="menu-item menu-item-type-custom menu-item-object-custom menu-item-has-children menu-item-2868 dropdown nav-item"><a href="https://micronaut.io/learn/" class="nav-link dropdown-toggle" data-toggle="dropdown">Learn</a><ul class="dropdown-menu">
+                        <li id="menu-item-4943" class="menu-item menu-item-type-post_type menu-item-object-page menu-item-4943"><a href="https://micronaut.io/learn/" class="dropdown-item">Overview</a></li>
+                        <li id="menu-item-5111" class="menu-item menu-item-type-custom menu-item-object-custom menu-item-5111"><a href="https://docs.micronaut.io/index.html" class="dropdown-item">User Documentation</a></li>
+                        <li id="menu-item-4510" class="menu-item menu-item-type-post_type menu-item-object-page menu-item-4510"><a href="https://micronaut.io/guides/" class="dropdown-item">Guides</a></li>
+                        <li id="menu-item-2896" class="menu-item menu-item-type-taxonomy menu-item-object-category menu-item-2896"><a href="https://micronaut.io/category/microcast/" class="dropdown-item">Microcasts</a></li>
+                        <li id="menu-item-2897" class="menu-item menu-item-type-taxonomy menu-item-object-category menu-item-2897"><a href="https://micronaut.io/category/webinar/" class="dropdown-item">Webinars</a></li>
+                        <li id="menu-item-2871" class="menu-item menu-item-type-post_type menu-item-object-page menu-item-2871"><a href="https://micronaut.io/professional-training/" class="dropdown-item">Professional Training</a></li>
+                        <li id="menu-item-6526" class="menu-item menu-item-type-custom menu-item-object-custom menu-item-6526"><a href="https://micronaut-projects.github.io/micronaut-guides-mn3/latest/" class="dropdown-item">Guides for Micronaut Framework 3</a></li>
+                    </ul>
+                    </li>
+                    <li id="menu-item-2878" class="menu-item menu-item-type-post_type menu-item-object-page menu-item-has-children menu-item-2878 dropdown nav-item"><a href="https://micronaut.io/resources/" class="nav-link dropdown-toggle" data-toggle="dropdown">Resources</a><ul class="dropdown-menu">
+                        <li id="menu-item-4999" class="menu-item menu-item-type-post_type menu-item-object-page menu-item-4999"><a href="https://micronaut.io/upcoming-events/" class="dropdown-item">Upcoming Events</a></li>
+                        <li id="menu-item-2879" class="menu-item menu-item-type-post_type menu-item-object-page menu-item-2879"><a href="https://micronaut.io/blog/" class="dropdown-item">Blog</a></li>
+                        <li id="menu-item-6478" class="menu-item menu-item-type-taxonomy menu-item-object-category menu-item-6478"><a href="https://micronaut.io/category/release-announcements/" class="dropdown-item">Releases</a></li>
+                        <li id="menu-item-6715" class="menu-item menu-item-type-taxonomy menu-item-object-category menu-item-6715"><a href="https://micronaut.io/category/security-announcements/" class="dropdown-item">Security Announcements</a></li>
+                        <li id="menu-item-4499" class="menu-item menu-item-type-custom menu-item-object-custom menu-item-4499"><a href="https://micronautpodcast.com/" class="dropdown-item">Podcast</a></li>
+                        <li id="menu-item-5798" class="menu-item menu-item-type-post_type menu-item-object-page menu-item-5798"><a href="https://micronaut.io/support/" class="dropdown-item">Commercial Support</a></li>
+                        <li id="menu-item-4186" class="menu-item menu-item-type-post_type menu-item-object-page menu-item-4186"><a href="https://micronaut.io/resources/community-support/" class="dropdown-item">Community Support</a></li>
+                        <li id="menu-item-2882" class="menu-item menu-item-type-post_type menu-item-object-page menu-item-2882"><a href="https://micronaut.io/faq/" class="dropdown-item">FAQ</a></li>
+                        <li id="menu-item-2883" class="menu-item menu-item-type-post_type menu-item-object-page menu-item-2883"><a href="https://micronaut.io/contact/" class="dropdown-item">Contact</a></li>
+                        <li id="menu-item-6479" class="menu-item menu-item-type-post_type menu-item-object-page menu-item-6479"><a href="https://micronaut.io/micronaut-success-stories/" class="dropdown-item">Micronaut Success Stories</a></li>
+                    </ul>
+                    </li>
+                    <li id="menu-item-2872" class="menu-item menu-item-type-post_type menu-item-object-page menu-item-has-children menu-item-2872 dropdown nav-item"><a href="https://micronaut.io/foundation/" class="nav-link dropdown-toggle" data-toggle="dropdown">Foundation</a><ul class="dropdown-menu">
+                        <li id="menu-item-2877" class="menu-item menu-item-type-post_type menu-item-object-page menu-item-2877"><a href="https://micronaut.io/foundation/" class="dropdown-item">Overview</a></li>
+                        <li id="menu-item-2874" class="menu-item menu-item-type-post_type menu-item-object-page menu-item-2874"><a href="https://micronaut.io/foundation/corporate-sponsorship/" class="dropdown-item">Corporate Sponsorship</a></li>
+                        <li id="menu-item-2873" class="menu-item menu-item-type-post_type menu-item-object-page menu-item-2873"><a href="https://micronaut.io/foundation/community-sponsorship/" class="dropdown-item">Community Sponsorship</a></li>
+                        <li id="menu-item-2876" class="menu-item menu-item-type-post_type menu-item-object-page menu-item-2876"><a href="https://micronaut.io/foundation/sponsors/" class="dropdown-item">Sponsors</a></li>
+                        <li id="menu-item-3838" class="menu-item menu-item-type-post_type menu-item-object-page menu-item-3838"><a href="https://micronaut.io/meeting-minutes/" class="dropdown-item">Meeting Minutes</a></li>
+                    </ul>
+                    </li>
+                    <li id="menu-item-2884" class="action menu-item menu-item-type-custom menu-item-object-custom menu-item-2884 nav-item"><a target="_blank" rel="noopener" href="https://micronaut.io/launch/" class="nav-link">Launch</a></li>
+
+                </ul>
+
+            </div>
+
+        </nav>
+
+    </div>
+</header>
+
+<div style="background: #fff;padding-top: 20px;padding-bottom: 20px;">
+    <div class="container" style="clear: both;">
+        <fieldset style="float: right;">
+            <input type="search" id="search-form-query"/>
+            <input type="submit" onclick="search()" value="Search">
+            <input type="submit" onclick="resetSearch()" value="Reset">
+        </fieldset>
+    </div>
+    <div class="container" style="clear: both;margin-top: -20px;">
+        <div class="guide-list" id="searchResults">
+        </div>
+    </div>
+</div>
+<div id="breadcrumbs"><div class="container"><a href="https://micronaut.io/">Home</a> » <a href="./index.html">Guides</a> » <a href="micronaut-email-jakarta.html">Send Emails with Jakarta Mail from the Micronaut Framework</a> » <span class="breadcrumb_last" aria-current="page">pyronaut | python</span></div></div><!-- .breadcrumbs -->
+<main id="main">
+    <div class="container">
+        <div class="row">
+            <div class="col-md-4">
+
+                <div class="toc">
+                    <div class="inner">
+                        <h1 class="title title_large first-word-bold first-word-break">Table of Contents</h1>
+                        <div class="underline"></div>
+                        
+<ul class="sectlevel1">
+<li><a href="#getting-started">1. Getting Started</a></li>
+<li><a href="#what-you-will-need">2. What you will need</a></li>
+<li><a href="#solution">3. Solution</a></li>
+<li><a href="#writing-the-application">4. Writing the Application</a></li>
+<li><a href="#send-email-with-jakarta-mail">5. Send Email with Jakarta Mail</a></li>
+<li><a href="#configure-gmail-smtp">6. Configure Gmail SMTP</a></li>
+<li><a href="#testing-the-application">7. Testing the Application</a></li>
+<li><a href="#running-the-application">8. Running the Application</a></li>
+<li><a href="#learn-more">9. Learn More</a></li>
+<li><a href="#license">10. License</a></li>
+</ul>
+
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-8">
+                <h1>Send Emails with Jakarta Mail from the Micronaut Framework</h1>
+                <div class="underline"></div>
+<div class="sect1">
+<div class="sectionbody">
+
+<div class="paragraph">
+<p>Learn how to send email through Gmail SMTP with the Micronaut Email Jakarta Mail integration.</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="getting-started">1. Getting Started</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>In this guide, we will create a Python application built with Pyronaut.</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="what-you-will-need">2. What you will need</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>To complete this guide, you will need the following:</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>Some time on your hands</p>
+</li>
+<li>
+<p>GraalPy installed and the Pyronaut CLI available locally</p>
+</li>
+</ul>
+</div>
+</div>
+</div>
+</div></div><div class="row"><div class="col-md-12"><div class="sect1">
+<h2 id="solution">3. Solution</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>We recommend that you follow the instructions in the next sections and create the application step by step. However, you can go right to the <strong>completed example</strong>.</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p><a href="micronaut-email-jakarta-pyronaut-python.zip">Download</a> and unzip the source</p>
+</li>
+</ul>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="writing-the-application">4. Writing the Application</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>Create an application using the Pyronaut CLI (Command Line Interface) or <a href="https://pyronaut.io/launch">Pyronaut Launch</a></p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="rouge highlight"><code data-lang="bash">pyronaut create example.micronaut.micronautguide <span class="nt">--features</span><span class="o">=</span>email-javamail,http-client,serialization-jackson,reactor</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p><a href="https://docs.micronaut.io/5.1.x/email/">Micronaut Email</a> provides a provider-neutral <code>EmailSender</code> API. This guide configures its Jakarta Mail integration to send messages through SMTP, using Gmail as the example SMTP server.</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="send-email-with-jakarta-mail">5. Send Email with Jakarta Mail</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>Create an <code>EmailController</code> that uses the Jakarta Mail integration&#8217;s <code>EmailSender</code> to send a message. SMTP sending is blocking I/O, so each language variant uses <code>@ExecuteOn</code> to keep it off the HTTP event loop. The endpoint sends to the address configured with <code>TO_EMAIL</code>; callers cannot choose a recipient. It returns <code>202 Accepted</code> when sending succeeds or <code>422 Unprocessable Entity</code> if sending fails.</p>
+</div>
+<div class="paragraph">
+<p>The example binds the server to loopback for local use. Secure the endpoint with authentication and rate limiting before exposing it.</p>
+</div>
+<div class="listingblock">
+<div class="title">src/example/micronaut/email_controller.py</div>
+<div class="content">
+<pre class="rouge highlight"><code data-lang="python"><span class="c1"># Copyright 2017-2026 original authors
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+# https://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+</span>
+<span class="kn">import</span> <span class="nn">java</span>
+<span class="kn">from</span> <span class="nn">typing</span> <span class="kn">import</span> <span class="n">Annotated</span>
+
+<span class="kn">from</span> <span class="nn">micronaut.context.annotation</span> <span class="kn">import</span> <span class="n">Value</span>
+<span class="kn">from</span> <span class="nn">micronaut.http</span> <span class="kn">import</span> <span class="n">HttpResponse</span>
+<span class="kn">from</span> <span class="nn">micronaut.http.annotation</span> <span class="kn">import</span> <span class="n">Controller</span><span class="p">,</span> <span class="n">Post</span>
+<span class="kn">from</span> <span class="nn">micronaut.scheduling</span> <span class="kn">import</span> <span class="n">TaskExecutors</span>
+<span class="kn">from</span> <span class="nn">micronaut.scheduling.annotation</span> <span class="kn">import</span> <span class="n">ExecuteOn</span>
+
+<span class="n">Email</span> <span class="o">=</span> <span class="n">java</span><span class="p">.</span><span class="nb">type</span><span class="p">(</span><span class="s">"io.micronaut.email.Email"</span><span class="p">)</span>
+<span class="n">EmailException</span> <span class="o">=</span> <span class="n">java</span><span class="p">.</span><span class="nb">type</span><span class="p">(</span><span class="s">"io.micronaut.email.EmailException"</span><span class="p">)</span>
+<span class="n">EmailSender</span> <span class="o">=</span> <span class="n">java</span><span class="p">.</span><span class="nb">type</span><span class="p">(</span><span class="s">"io.micronaut.email.EmailSender"</span><span class="p">)</span>
+<span class="n">BodyType</span> <span class="o">=</span> <span class="n">java</span><span class="p">.</span><span class="nb">type</span><span class="p">(</span><span class="s">"io.micronaut.email.BodyType"</span><span class="p">)</span>
+
+
+<span class="o">@</span><span class="n">ExecuteOn</span><span class="p">(</span><span class="n">TaskExecutors</span><span class="p">.</span><span class="n">BLOCKING</span><span class="p">)</span>  <i class="conum" data-value="1"></i><b>(1)</b>
+<span class="o">@</span><span class="n">Controller</span><span class="p">(</span><span class="s">"/email"</span><span class="p">)</span>  <i class="conum" data-value="2"></i><b>(2)</b>
+<span class="k">class</span> <span class="nc">EmailController</span><span class="p">:</span>
+    <span class="k">def</span> <span class="nf">__init__</span><span class="p">(</span>
+        <span class="bp">self</span><span class="p">,</span>
+        <span class="n">email_sender</span><span class="p">:</span> <span class="n">EmailSender</span><span class="p">,</span>  <i class="conum" data-value="3"></i><b>(3)</b>
+        <span class="n">recipient</span><span class="p">:</span> <span class="n">Annotated</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Value</span><span class="p">(</span><span class="s">"${email.demo-recipient}"</span><span class="p">)],</span>  <i class="conum" data-value="4"></i><b>(4)</b>
+    <span class="p">):</span>
+        <span class="bp">self</span><span class="p">.</span><span class="n">email_sender</span> <span class="o">=</span> <span class="n">email_sender</span>
+        <span class="bp">self</span><span class="p">.</span><span class="n">recipient</span> <span class="o">=</span> <span class="n">recipient</span>
+
+    <span class="o">@</span><span class="n">Post</span><span class="p">(</span><span class="s">"/send"</span><span class="p">)</span>  <i class="conum" data-value="5"></i><b>(5)</b>
+    <span class="k">def</span> <span class="nf">send</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">HttpResponse</span><span class="p">:</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="bp">self</span><span class="p">.</span><span class="n">email_sender</span><span class="p">.</span><span class="n">send</span><span class="p">(</span>  <i class="conum" data-value="6"></i><b>(6)</b>
+                <span class="n">Email</span><span class="p">.</span><span class="n">builder</span><span class="p">()</span>
+                <span class="p">.</span><span class="n">to</span><span class="p">(</span><span class="bp">self</span><span class="p">.</span><span class="n">recipient</span><span class="p">)</span>
+                <span class="p">.</span><span class="n">subject</span><span class="p">(</span><span class="s">"Sending email with Jakarta Mail is Fun"</span><span class="p">)</span>
+                <span class="p">.</span><span class="n">body</span><span class="p">(</span>
+                    <span class="s">"and &lt;em&gt;easy&lt;/em&gt; to do anywhere with &lt;strong&gt;Micronaut Email&lt;/strong&gt;"</span><span class="p">,</span>
+                    <span class="n">BodyType</span><span class="p">.</span><span class="n">HTML</span><span class="p">,</span>
+                <span class="p">)</span>
+            <span class="p">)</span>
+        <span class="k">except</span> <span class="n">EmailException</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">HttpResponse</span><span class="p">.</span><span class="n">unprocessableEntity</span><span class="p">()</span>  <i class="conum" data-value="7"></i><b>(7)</b>
+
+        <span class="k">return</span> <span class="n">HttpResponse</span><span class="p">.</span><span class="n">accepted</span><span class="p">()</span>  <i class="conum" data-value="8"></i><b>(8)</b></code></pre>
+</div>
+</div>
+<div class="colist arabic">
+<table>
+<tr>
+<td><i class="conum" data-value="1"></i><b>1</b></td>
+<td>It is critical that any blocking I/O operations (such as fetching the data from the database, sending an email, &#8230;&#8203;) are offloaded to a separate thread pool that does not block the Event loop.</td>
+</tr>
+<tr>
+<td><i class="conum" data-value="2"></i><b>2</b></td>
+<td>The class is defined as a controller with the <a href="https://docs.micronaut.io/latest/api/io/micronaut/http/annotation/Controller.html">@Controller</a> annotation mapped to the path <code>/email</code>.</td>
+</tr>
+<tr>
+<td><i class="conum" data-value="3"></i><b>3</b></td>
+<td>Use constructor injection to inject a bean of type <code>EmailSender</code>.</td>
+</tr>
+<tr>
+<td><i class="conum" data-value="4"></i><b>4</b></td>
+<td>You can inject configuration values into beans using the <code>@Value</code> annotation. The <code>@Value</code> annotation accepts a string that can have embedded placeholder values (the default value can be provided by specifying a value after the colon : character).</td>
+</tr>
+<tr>
+<td><i class="conum" data-value="5"></i><b>5</b></td>
+<td>The <a href="https://docs.micronaut.io/latest/api/io/micronaut/http/annotation/Post.html">@Post</a> annotation maps the <code>send</code> method to an HTTP POST request on <code>/email/send</code>.</td>
+</tr>
+<tr>
+<td><i class="conum" data-value="6"></i><b>6</b></td>
+<td>Build the message with the <code>Email</code> fluent API and send it. The sender address comes from configuration.</td>
+</tr>
+<tr>
+<td><i class="conum" data-value="7"></i><b>7</b></td>
+<td>Return <code>422 Unprocessable Entity</code> if sending fails.</td>
+</tr>
+<tr>
+<td><i class="conum" data-value="8"></i><b>8</b></td>
+<td>Return <code>202 Accepted</code> if sending succeeds.</td>
+</tr>
+</table>
+</div>
+<div class="paragraph">
+<p>The Python variant uses Pyronaut and GraalPy to call Micronaut Email&#8217;s Java API, including its Jakarta Mail integration.</p>
+</div>
+<div class="paragraph">
+<p>The <code>email-javamail</code> feature adds <code>micronaut-email-javamail</code>, which provides the Jakarta Mail sender implementation for this application:</p>
+</div>
+<div class="listingblock">
+<div class="title">pyproject.toml</div>
+<div class="content">
+<pre class="rouge highlight"><code data-lang="toml"><span class="nn">[tool.pyronaut.dependencies]</span>
+<span class="py">runtime</span> <span class="p">=</span> <span class="p">[</span>
+    <span class="s">"io.micronaut.email:micronaut-email-javamail"</span><span class="p">,</span>
+<span class="p">]</span></code></pre>
+</div>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="configure-gmail-smtp">6. Configure Gmail SMTP</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>Configure the Gmail SMTP server and provide credentials through environment variables. The sample uses port 587 with STARTTLS. See Google&#8217;s <a href="https://support.google.com/mail/answer/7104828?hl=en">SMTP settings</a>.</p>
+</div>
+<div class="listingblock">
+<div class="title">config/application.properties</div>
+<div class="content">
+<pre class="rouge highlight"><code data-lang="properties"><span class="py">micronaut.application.name</span><span class="p">=</span><span class="s">micronaut-email-jakarta</span>
+<i class="conum" data-value="1"></i><b>(1)</b>
+<span class="py">micronaut.server.host</span><span class="p">=</span><span class="s">127.0.0.1</span>
+<i class="conum" data-value="2"></i><b>(2)</b>
+<span class="py">micronaut.email.from.email</span><span class="p">=</span><span class="s">${FROM_EMAIL}</span>
+<span class="py">micronaut.email.from.name</span><span class="p">=</span><span class="s">${FROM_NAME:}</span>
+<i class="conum" data-value="3"></i><b>(3)</b>
+<span class="py">email.demo-recipient</span><span class="p">=</span><span class="s">${TO_EMAIL}</span>
+<i class="conum" data-value="4"></i><b>(4)</b>
+<span class="py">javamail.authentication.username</span><span class="p">=</span><span class="s">${FROM_EMAIL}</span>
+<span class="py">javamail.authentication.password</span><span class="p">=</span><span class="s">${FROM_PASSWORD}</span>
+<span class="py">javamail.properties.mail.smtp.auth</span><span class="p">=</span><span class="s">true</span>
+<i class="conum" data-value="5"></i><b>(5)</b>
+<span class="py">javamail.properties.mail.smtp.host</span><span class="p">=</span><span class="s">smtp.gmail.com</span>
+<span class="py">javamail.properties.mail.smtp.port</span><span class="p">=</span><span class="s">587</span>
+<i class="conum" data-value="6"></i><b>(6)</b>
+<span class="py">javamail.properties.mail.smtp.starttls.enable</span><span class="p">=</span><span class="s">true</span>
+<span class="py">javamail.properties.mail.smtp.starttls.required</span><span class="p">=</span><span class="s">true</span>
+<i class="conum" data-value="7"></i><b>(7)</b>
+<span class="py">javamail.properties.mail.smtp.ssl.checkserveridentity</span><span class="p">=</span><span class="s">true</span></code></pre>
+</div>
+</div>
+<div class="colist arabic">
+<table>
+<tr>
+<td><i class="conum" data-value="1"></i><b>1</b></td>
+<td>Bind the server to the loopback interface.</td>
+</tr>
+<tr>
+<td><i class="conum" data-value="2"></i><b>2</b></td>
+<td>Send every email from the same address and name. Micronaut Email applies them to each message.</td>
+</tr>
+<tr>
+<td><i class="conum" data-value="3"></i><b>3</b></td>
+<td>The recipient the controller sends to.</td>
+</tr>
+<tr>
+<td><i class="conum" data-value="4"></i><b>4</b></td>
+<td>Authenticate against the SMTP server with the Gmail address and app password.</td>
+</tr>
+<tr>
+<td><i class="conum" data-value="5"></i><b>5</b></td>
+<td>Gmail&#8217;s SMTP server and its STARTTLS port.</td>
+</tr>
+<tr>
+<td><i class="conum" data-value="6"></i><b>6</b></td>
+<td>Require STARTTLS, so the connection fails instead of falling back to plain text.</td>
+</tr>
+<tr>
+<td><i class="conum" data-value="7"></i><b>7</b></td>
+<td>Verify the SMTP server identity against its TLS certificate.</td>
+</tr>
+</table>
+</div>
+<div class="paragraph">
+<p>Set the following environment variables before running the application:</p>
+</div>
+<div class="admonitionblock note">
+<table>
+<tr>
+<td class="icon">
+<i class="fa icon-note" title="Note"></i>
+</td>
+<td class="content">
+<div class="paragraph">
+<p>We use Linux/Mac syntax for environment variables. If you use Windows, change '<strong>export</strong>' to '<strong>set</strong>' if using the <code>cmd</code> prompt, for example:</p>
+</div>
+<div class="paragraph">
+<p><code>set VARNAME=&lt;VALUE&gt;</code></p>
+</div>
+<div class="paragraph">
+<p>and if using PowerShell, change '<strong>export</strong> ' to '<strong>$</strong>' and use quotes around the value, for example:</p>
+</div>
+<div class="paragraph">
+<p><code>$VARNAME="&lt;VALUE&gt;"</code></p>
+</div>
+<div class="paragraph">
+<p>To dereference a value in Linux/Mac or Powershell, use <strong>$</strong>, for example:</p>
+</div>
+<div class="paragraph">
+<p><code>/some/command -option=$VARNAME</code></p>
+</div>
+<div class="paragraph">
+<p>and if using <code>cmd</code>, use <strong>%</strong> before and after the name, for example</p>
+</div>
+<div class="paragraph">
+<p><code>/some/command -option=%VARNAME%</code></p>
+</div>
+</td>
+</tr>
+</table>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="rouge highlight"><code data-lang="bash"><span class="nb">export </span><span class="nv">FROM_EMAIL</span><span class="o">=</span><span class="s1">'your.address@gmail.com'</span>
+<span class="nb">export </span><span class="nv">FROM_NAME</span><span class="o">=</span><span class="s1">'Micronaut Email'</span>
+<span class="nb">export </span><span class="nv">FROM_PASSWORD</span><span class="o">=</span><span class="s1">'your-app-password'</span>
+<span class="nb">export </span><span class="nv">TO_EMAIL</span><span class="o">=</span><span class="s1">'alice@example.com'</span></code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>For Gmail SMTP, set <code>FROM_PASSWORD</code> to a Gmail app password. See <a href="https://support.google.com/mail/answer/185833?hl=en">Google&#8217;s app password instructions</a>.</p>
+</div>
+<div class="paragraph">
+<p>The Python test passes a fake email sender to the controller and does not connect to Gmail.</p>
+</div>
+<div class="listingblock">
+<div class="title">tests/example/micronaut/test_email_controller.py</div>
+<div class="content">
+<pre class="rouge highlight"><code data-lang="python"><span class="c1"># Copyright 2017-2026 original authors
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+# https://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+</span>
+<span class="kn">import</span> <span class="nn">java</span>
+
+<span class="kn">from</span> <span class="nn">example.micronaut.email_controller</span> <span class="kn">import</span> <span class="n">EmailController</span>
+
+<span class="n">HttpStatus</span> <span class="o">=</span> <span class="n">java</span><span class="p">.</span><span class="nb">type</span><span class="p">(</span><span class="s">"io.micronaut.http.HttpStatus"</span><span class="p">)</span>
+
+
+<span class="k">class</span> <span class="nc">MockEmailSender</span><span class="p">:</span>  <i class="conum" data-value="1"></i><b>(1)</b>
+    <span class="k">def</span> <span class="nf">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="bp">self</span><span class="p">.</span><span class="n">email</span> <span class="o">=</span> <span class="bp">None</span>
+
+    <span class="k">def</span> <span class="nf">send</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">email</span><span class="p">):</span>
+        <span class="bp">self</span><span class="p">.</span><span class="n">email</span> <span class="o">=</span> <span class="n">email</span>
+
+
+<span class="k">def</span> <span class="nf">test_sends_email</span><span class="p">():</span>
+    <span class="n">email_sender</span> <span class="o">=</span> <span class="n">MockEmailSender</span><span class="p">()</span>
+    <span class="n">controller</span> <span class="o">=</span> <span class="n">EmailController</span><span class="p">(</span><span class="n">email_sender</span><span class="p">,</span> <span class="s">"alice@micronaut.example"</span><span class="p">)</span>  <i class="conum" data-value="2"></i><b>(2)</b>
+
+    <span class="n">response</span> <span class="o">=</span> <span class="n">controller</span><span class="p">.</span><span class="n">send</span><span class="p">()</span>
+
+    <span class="k">assert</span> <span class="n">response</span><span class="p">.</span><span class="n">status</span><span class="p">()</span> <span class="o">==</span> <span class="n">HttpStatus</span><span class="p">.</span><span class="n">ACCEPTED</span>  <i class="conum" data-value="3"></i><b>(3)</b>
+    <span class="k">assert</span> <span class="n">email_sender</span><span class="p">.</span><span class="n">email</span> <span class="ow">is</span> <span class="ow">not</span> <span class="bp">None</span>  <i class="conum" data-value="4"></i><b>(4)</b>
+    <span class="n">recipient</span> <span class="o">=</span> <span class="n">email_sender</span><span class="p">.</span><span class="n">email</span><span class="p">.</span><span class="n">getTo</span><span class="p">().</span><span class="n">orElseThrow</span><span class="p">().</span><span class="n">iterator</span><span class="p">().</span><span class="nb">next</span><span class="p">()</span>
+    <span class="k">assert</span> <span class="n">recipient</span><span class="p">.</span><span class="n">getEmail</span><span class="p">()</span> <span class="o">==</span> <span class="s">"alice@micronaut.example"</span></code></pre>
+</div>
+</div>
+<div class="colist arabic">
+<table>
+<tr>
+<td><i class="conum" data-value="1"></i><b>1</b></td>
+<td>A fake email sender that captures the email instead of sending it.</td>
+</tr>
+<tr>
+<td><i class="conum" data-value="2"></i><b>2</b></td>
+<td>Instantiate the controller with the fake sender and a recipient.</td>
+</tr>
+<tr>
+<td><i class="conum" data-value="3"></i><b>3</b></td>
+<td>Verify that the controller returns <code>202 Accepted</code>.</td>
+</tr>
+<tr>
+<td><i class="conum" data-value="4"></i><b>4</b></td>
+<td>Verify the recipient of the captured email.</td>
+</tr>
+</table>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="testing-the-application">7. Testing the Application</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>To run the tests:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="rouge highlight"><code data-lang="bash">pyronaut <span class="nb">install
+</span>pyronaut validate-config
+pyronaut <span class="nb">test</span></code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Start the application after setting the environment variables above:</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="running-the-application">8. Running the Application</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>To run the application, use the <code>pyronaut dev</code> command, which starts the application on port 8080.</p>
+</div>
+<div class="paragraph">
+<p>Send a message by making a <code>POST</code> request to <code>/email/send</code>:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="rouge highlight"><code data-lang="bash">curl <span class="nt">-i</span> <span class="nt">-X</span> POST http://localhost:8080/email/send</code></pre>
+</div>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="learn-more">9. Learn More</h2>
+<div class="sectionbody">
+<div class="ulist">
+<ul>
+<li>
+<p><a href="https://docs.micronaut.io/latest/email/">Micronaut Email guide</a></p>
+</li>
+<li>
+<p><a href="https://jakarta.ee/specifications/mail/">Jakarta Mail specification</a></p>
+</li>
+</ul>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="license">10. License</h2>
+<div class="sectionbody">
+<div class="admonitionblock note">
+<table>
+<tr>
+<td class="icon">
+<i class="fa icon-note" title="Note"></i>
+</td>
+<td class="content">
+All guides are released with an <a href="https://www.apache.org/licenses/LICENSE-2.0">Apache License 2.0</a> for the code and a <a href="https://creativecommons.org/licenses/by/4.0/deed.en">Creative Commons Attribution 4.0</a> license for the writing and media (images).
+</td>
+</tr>
+</table>
+</div>
+
+            </div>
+        </div>
+    </div>
+</main>
+
+<footer id="footer">
+    <div class="container">
+
+        <div class="row">
+            <div class="col-sm-5 footer-left">
+
+                <div id="text-14" class="widget widget_text">
+                    <div class="textwidget">
+                        <p>
+                            <a href="https://micronaut.io/foundation/"><img class="alignnone size-medium wp-image-3736" src="./images/micronaut_foundation_horizontal_white.svg" alt="Micronaut Foundation"/></a>
+                        </p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-sm-7 footer-right">
+
+                <ul class="meta">
+
+                    <li id="menu-item-2895" class="menu-item menu-item-type-post_type menu-item-object-page menu-item-2895">
+                        <a href="https://micronaut.io/brand-guidelines/">Brand Guidelines</a>
+                    </li>
+                    <li id="menu-item-2894" class="menu-item menu-item-type-post_type menu-item-object-page menu-item-2894">
+                        <a href="https://micronaut.io/community-guidelines/">Community Guidelines</a>
+                    </li>
+                    <li id="menu-item-3377" class="menu-item menu-item-type-post_type menu-item-object-page menu-item-privacy-policy menu-item-3377">
+                        <a href="https://micronaut.io/privacy-policy/">Privacy Policy</a>
+                    </li>
+
+                </ul>
+
+                <div id="nav_menu-2" class="widget widget_nav_menu">
+                    <div class="menu-links-container">
+                        <ul id="menu-links" class="menu">
+                            <li class="menu-item menu-item-type-custom menu-item-object-custom "><a href="https://micronautpodcast.com"><i class="fa fa-podcast"><span class="sr-only">Podcast</span></i></a></li>
+                            <li class="menu-item menu-item-type-custom menu-item-object-custom "><a href="https://micronaut.io/feed/rss/"><i class="fa fa-feed"><span class="sr-only">Feed</span></i></a></li>
+                            <li class="menu-item menu-item-type-custom menu-item-object-custom "><a href="mailto:info@micronaut.io"><i class="fas fa-envelope"><span class="sr-only">Mail</span></i></a></li>
+                            <li class="menu-item menu-item-type-custom menu-item-object-custom"><a href="https://twitter.com/micronautfw"><i class="fab fa-twitter"><span class="sr-only">Twitter</span></i></a></li>
+                            <li id="menu-item-6740" class="menu-item menu-item-type-custom menu-item-object-custom menu-item-6740"><a href="https://fosstodon.org/@micronaut"><i class="fab fa-mastodon"><span class="sr-only">Mastodon</span></i></a></li>
+                            <li class="menu-item menu-item-type-custom menu-item-object-custom"><a href="https://discord.gg/9xRFsHv98T"><i class="fab fa-discord"><span class="sr-only">Discord</span></i></a></li>
+                            <li class="menu-item menu-item-type-custom menu-item-object-custom"><a href="https://github.com/micronaut-projects/"><i class="fab fa-github"><span class="sr-only">GitHub</span></i></a></li>
+                            <li class="menu-item menu-item-type-custom menu-item-object-custom"><a href="https://www.youtube.com/@MicronautFramework"><i class="fab fa-youtube"><span class="sr-only">YouTube</span></i></a></li>
+                            <li class="menu-item menu-item-type-custom menu-item-object-custom"><a href="https://www.linkedin.com/showcase/micronaut"><i class="fab fa-linkedin"><span class="sr-only">LinkedIn</span></i></a></li>
+                            <li class="menu-item menu-item-type-custom menu-item-object-custom"><a href="https://www.twitch.tv/micronautfw"><i class="fab fa-twitch"><span class="sr-only">Twitch</span></i></a></li>
+                        </ul>
+                    </div>
+                </div>
+                <div id="text-5" class="widget widget_text">
+                    <div class="textwidget">
+                        <p>
+                            <small>Guides are licensed under <a href="https://creativecommons.org/licenses/by/4.0/deed.en">CC BY 4.0</a> for the writing/media and <a href="https://www.apache.org/licenses/LICENSE-2.0">Apache 2.0</a> for the code</small>
+                        </p>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+</footer>
+</body>
+</html>
