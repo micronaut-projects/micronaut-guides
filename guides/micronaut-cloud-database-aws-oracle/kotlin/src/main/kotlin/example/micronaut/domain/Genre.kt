@@ -20,11 +20,11 @@ import io.micronaut.data.annotation.Id
 import io.micronaut.data.annotation.MappedEntity
 import io.micronaut.serde.annotation.Serdeable
 
-@Serdeable
-@MappedEntity
+@Serdeable // <1>
+@MappedEntity // <2>
 data class Genre(
-    @field:Id
-    @field:GeneratedValue(GeneratedValue.Type.AUTO)
+    @field:Id // <3>
+    @field:GeneratedValue(GeneratedValue.Type.AUTO) // <4>
     var id: Long? = null,
     var name: String
 )

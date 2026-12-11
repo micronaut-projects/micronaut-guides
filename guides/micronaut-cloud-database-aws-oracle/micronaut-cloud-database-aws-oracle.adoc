@@ -36,24 +36,24 @@ Create the `Genre` entity mapping to the `GENRE` table created by the Flyway mig
 
 source:domain/Genre[]
 
+callout:serdeable[]
+callout:mapped-entity[]
+callout:mapped-entity-id[]
+callout:generated-value[]
+
 === Repository
 
 :exclude-for-languages:python
 Create the Repository interface that uses the Oracle SQL dialect and exposes Micronaut Data's CRUD and pagination operations:
 :exclude-for-languages:
 :only-for-languages:python
-The Python repository uses the Oracle SQL dialect and `GenericRepository` to bind the repository to `Genre`. It declares SQL queries for the CRUD operations and accepts a `Pageable` argument for listing genres:
+Create the repository that uses the Oracle SQL dialect and exposes Micronaut Data's CRUD and pagination operations:
 :only-for-languages:
 
 source:GenreRepository[]
 
 <1> Select the Oracle dialect so Micronaut Data generates Oracle-compatible SQL.
-:exclude-for-languages:python
 <2> `PageableRepository` provides CRUD and pagination methods for `Genre`.
-:exclude-for-languages:
-:only-for-languages:python
-<2> Bind the repository to the `Genre` entity and its integer ID type. The repository declares its operations explicitly.
-:only-for-languages:
 
 === Controller
 
@@ -67,6 +67,32 @@ Define route functions for create, read, update, list, and delete operations und
 :only-for-languages:
 
 source:GenreController[]
+
+callout:executes-on[]
+:exclude-for-languages:python
+callout:controller[arg0=/genres]
+callout:constructor-di[arg0=GenreRepository]
+:exclude-for-languages:
+:only-for-languages:python
+<2> The route decorators map each function directly to a `/genres` URI.
+<3> Inject beans into annotated module variables.
+:only-for-languages:
+<4> Maps a `GET` request to `/genres/{id}`, which attempts to show a genre. This illustrates the use of a URL path variable.
+:exclude-for-languages:python
+<5> Returning an empty optional when the genre doesn't exist makes Micronaut Framework respond with 404 (not found).
+:exclude-for-languages:
+:only-for-languages:python
+<5> Returning `None` when the genre doesn't exist makes Micronaut Framework respond with 404 (not found).
+:only-for-languages:
+<6> Maps a `PUT` request to `/genres/{id}/{name}`, which attempts to update the name of a genre. Both values are URL path variables.
+<7> It is easy to add custom headers to the response.
+<8> Maps a `GET` request to `/genres/list`, which returns a list of genres. This mapping illustrates URL parameters being mapped to a single POJO.
+<9> You can bind `Pageable` as a controller method argument. Read the https://micronaut-projects.github.io/micronaut-data/latest/guide/configurationreference.html#io.micronaut.data.runtime.config.DataConfiguration.PageableConfiguration[Pageable configuration] options. For example, you can configure the default page size with the configuration property `micronaut.data.pageable.default-page-size`.
+<10> Maps a `POST` request to `/genres`, which attempts to save a genre.
+<11> Maps a `DELETE` request to `/genres/{id}`, which attempts to remove a genre. This illustrates the use of a URL path variable.
+:exclude-for-languages:python
+<12> Maps a `POST` request to `/genres/ex`, which generates an exception.
+:exclude-for-languages:
 
 === Review Datasource and Schema Configuration
 

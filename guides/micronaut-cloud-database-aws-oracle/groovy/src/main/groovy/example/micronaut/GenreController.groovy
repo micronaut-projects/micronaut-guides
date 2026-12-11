@@ -36,37 +36,37 @@ import jakarta.validation.Valid
 import jakarta.validation.constraints.NotBlank
 
 @CompileStatic
-@ExecuteOn(TaskExecutors.BLOCKING)
-@Controller('/genres')
+@ExecuteOn(TaskExecutors.BLOCKING) // <1>
+@Controller('/genres') // <2>
 class GenreController {
 
     protected final GenreRepository genreRepository
 
-    GenreController(GenreRepository genreRepository) {
+    GenreController(GenreRepository genreRepository) { // <3>
         this.genreRepository = genreRepository
     }
 
-    @Get('/{id}')
+    @Get('/{id}') // <4>
     Optional<Genre> show(Long id) {
         genreRepository
-                .findById(id)
+                .findById(id) // <5>
     }
 
-    @Put('/{id}/{name}')
+    @Put('/{id}/{name}') // <6>
     HttpResponse<?> update(long id, String name) {
         genreRepository.update(id, name)
 
         HttpResponse
                 .noContent()
-                .header(HttpHeaders.LOCATION, location(id).path)
+                .header(HttpHeaders.LOCATION, location(id).path) // <7>
     }
 
-    @Get('/list')
-    List<Genre> list(@Valid Pageable pageable) {
+    @Get('/list') // <8>
+    List<Genre> list(@Valid Pageable pageable) { // <9>
         genreRepository.findAll(pageable).content
     }
 
-    @Post
+    @Post // <10>
     HttpResponse<Genre> save(@Body('name') @NotBlank String name) {
         Genre genre = genreRepository.save(name)
 
@@ -74,7 +74,7 @@ class GenreController {
                 .headers(headers -> headers.location(location(genre)))
     }
 
-    @Post('/ex')
+    @Post('/ex') // <12>
     HttpResponse<Genre> saveExceptions(@Body @NotBlank String name) {
         try {
             Genre genre = genreRepository.saveWithException(name)
@@ -85,7 +85,7 @@ class GenreController {
         }
     }
 
-    @Delete('/{id}')
+    @Delete('/{id}') // <11>
     @Status(HttpStatus.NO_CONTENT)
     void delete(Long id) {
         genreRepository.deleteById(id)

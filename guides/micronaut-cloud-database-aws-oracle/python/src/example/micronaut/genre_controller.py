@@ -27,42 +27,41 @@ from .genre_repository import GenreRepository
 
 Pageable = java.type("io.micronaut.data.model.Pageable")
 
-genre_repository: Annotated[GenreRepository, Inject]
+genre_repository: Annotated[GenreRepository, Inject]  # <3>
 
 
-@ExecuteOn(TaskExecutors.BLOCKING)
-@Get("/genres/{id}")
+@ExecuteOn(TaskExecutors.BLOCKING)  # <1>
+@Get("/genres/{id}")  # <2> <4>
 def show(id: int) -> Genre | None:
-    return genre_repository.findById(id).orElse(None)
+    return genre_repository.findById(id).orElse(None)  # <5>
 
 
 @ExecuteOn(TaskExecutors.BLOCKING)
-@Put("/genres/{id}/{name}")
+@Put("/genres/{id}/{name}")  # <6>
 def update(id: int, name: str) -> HttpResponse:
     genre_repository.update(id, name)
     return HttpResponse.noContent().header(
-        HttpHeaders.LOCATION, f"/genres/{id}"
+        HttpHeaders.LOCATION, f"/genres/{id}"  # <7>
     )
 
 
 @ExecuteOn(TaskExecutors.BLOCKING)
-@Get("/genres/list")
-def list(pageable: Annotated[Pageable, Valid]) -> list[Genre]:
-    return genre_repository.findAll(pageable)
+@Get("/genres/list")  # <8>
+def list(pageable: Annotated[Pageable, Valid]) -> list[Genre]:  # <9>
+    return genre_repository.findAll(pageable).getContent()
 
 
 @ExecuteOn(TaskExecutors.BLOCKING)
-@Post("/genres")
+@Post("/genres")  # <10>
 def save(genre: Annotated[Genre, Body, Valid]) -> HttpResponse[Genre]:
-    genre_repository.insertGenre(genre.name)
-    saved = genre_repository.findGenreByName(genre.name).orElse(None)
+    saved = genre_repository.save(genre)
     return HttpResponse.created(saved).header(
         HttpHeaders.LOCATION, f"/genres/{saved.id}"
     )
 
 
 @ExecuteOn(TaskExecutors.BLOCKING)
-@Delete("/genres/{id}")
+@Delete("/genres/{id}")  # <11>
 @Status(HttpStatus.NO_CONTENT)
 def delete(id: int) -> None:
     genre_repository.deleteById(id)

@@ -22,12 +22,12 @@ import io.micronaut.serde.annotation.Serdeable;
 
 import jakarta.validation.constraints.NotNull;
 
-@Serdeable
-@MappedEntity
+@Serdeable // <1>
+@MappedEntity // <2>
 public class Genre {
 
-    @Id
-    @GeneratedValue(GeneratedValue.Type.AUTO)
+    @Id // <3>
+    @GeneratedValue(GeneratedValue.Type.AUTO) // <4>
     private Long id;
 
     @NotNull

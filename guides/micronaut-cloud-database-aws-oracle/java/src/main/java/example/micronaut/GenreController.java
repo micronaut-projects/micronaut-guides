@@ -37,36 +37,36 @@ import java.net.URI;
 import java.util.List;
 import java.util.Optional;
 
-@ExecuteOn(TaskExecutors.BLOCKING)
-@Controller("/genres")
+@ExecuteOn(TaskExecutors.BLOCKING) // <1>
+@Controller("/genres") // <2>
 public class GenreController {
 
     protected final GenreRepository genreRepository;
 
-    public GenreController(GenreRepository genreRepository) {
+    public GenreController(GenreRepository genreRepository) { // <3>
         this.genreRepository = genreRepository;
     }
 
-    @Get("/{id}")
+    @Get("/{id}") // <4>
     public Optional<Genre> show(Long id) {
         return genreRepository
-                .findById(id);
+                .findById(id); // <5>
     }
 
-    @Put("/{id}/{name}")
+    @Put("/{id}/{name}") // <6>
     public HttpResponse<?> update(long id, String name) {
         genreRepository.update(id, name);
         return HttpResponse
                 .noContent()
-                .header(HttpHeaders.LOCATION, location(id).getPath());
+                .header(HttpHeaders.LOCATION, location(id).getPath()); // <7>
     }
 
-    @Get("/list")
-    public List<Genre> list(@Valid Pageable pageable) {
+    @Get("/list") // <8>
+    public List<Genre> list(@Valid Pageable pageable) { // <9>
         return genreRepository.findAll(pageable).getContent();
     }
 
-    @Post
+    @Post // <10>
     public HttpResponse<Genre> save(@Body("name") @NotBlank String name) {
         Genre genre = genreRepository.save(name);
 
@@ -75,7 +75,7 @@ public class GenreController {
                 .headers(headers -> headers.location(location(genre.getId())));
     }
 
-    @Post("/ex")
+    @Post("/ex") // <12>
     public HttpResponse<Genre> saveExceptions(@Body @NotBlank String name) {
         try {
             Genre genre = genreRepository.saveWithException(name);
@@ -87,7 +87,7 @@ public class GenreController {
         }
     }
 
-    @Delete("/{id}")
+    @Delete("/{id}") // <11>
     @Status(HttpStatus.NO_CONTENT)
     public void delete(Long id) {
         genreRepository.deleteById(id);
