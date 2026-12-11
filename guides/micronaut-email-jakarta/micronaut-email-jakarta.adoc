@@ -10,6 +10,15 @@ The example binds the server to loopback for local use. Secure the endpoint with
 
 source:EmailController[]
 
+callout:executes-on[]
+callout:controller[arg0=/email]
+callout:constructor-di[arg0=EmailSender]
+callout:value[]
+callout:post[arg0=send,arg1=/email/send]
+<.> Build the message with the `Email` fluent API and send it. The sender address comes from configuration.
+<.> Return `422 Unprocessable Entity` if sending fails.
+<.> Return `202 Accepted` if sending succeeds.
+
 :only-for-languages:python
 The Python variant uses Pyronaut and GraalPy to call Micronaut Email's Java API, including its Jakarta Mail integration.
 :only-for-languages:
@@ -24,7 +33,13 @@ Configure the Gmail SMTP server and provide credentials through environment vari
 
 resource:application.properties[]
 
-STARTTLS is required, and the SMTP server identity is verified.
+<1> Bind the server to the loopback interface.
+<2> Send every email from the same address and name. Micronaut Email applies them to each message.
+<3> The recipient the controller sends to.
+<4> Authenticate against the SMTP server with the Gmail address and app password.
+<5> Gmail's SMTP server and its STARTTLS port.
+<6> Require STARTTLS, so the connection fails instead of falling back to plain text.
+<7> Verify the SMTP server identity against its TLS certificate.
 
 Set the following environment variables before running the application:
 
@@ -49,6 +64,23 @@ The Python test passes a fake email sender to the controller and does not connec
 :only-for-languages:
 
 test:EmailControllerTest[]
+
+:exclude-for-languages:python
+callout:property[]
+callout:micronaut-test[]
+callout:http-client[]
+callout:http-request[]
+<.> Verify the email that the mock captured.
+<.> `@MockBean` replaces the `TransactionalEmailSender` bean, so the test does not connect to Gmail.
+<.> Capture the email instead of sending it.
+:exclude-for-languages:
+
+:only-for-languages:python
+<.> A fake email sender that captures the email instead of sending it.
+<.> Instantiate the controller with the fake sender and a recipient.
+<.> Verify that the controller returns `202 Accepted`.
+<.> Verify the recipient of the captured email.
+:only-for-languages:
 
 common:testApp.adoc[]
 

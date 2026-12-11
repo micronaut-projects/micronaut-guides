@@ -19,7 +19,7 @@ from example.micronaut.email_controller import EmailController
 HttpStatus = java.type("io.micronaut.http.HttpStatus")
 
 
-class MockEmailSender:
+class MockEmailSender:  # <1>
     def __init__(self):
         self.email = None
 
@@ -29,11 +29,11 @@ class MockEmailSender:
 
 def test_sends_email():
     email_sender = MockEmailSender()
-    controller = EmailController(email_sender, "alice@micronaut.example")
+    controller = EmailController(email_sender, "alice@micronaut.example")  # <2>
 
     response = controller.send()
 
-    assert response.status() == HttpStatus.ACCEPTED
-    assert email_sender.email is not None
+    assert response.status() == HttpStatus.ACCEPTED  # <3>
+    assert email_sender.email is not None  # <4>
     recipient = email_sender.email.getTo().iterator().next()
     assert recipient.getEmail() == "alice@micronaut.example"

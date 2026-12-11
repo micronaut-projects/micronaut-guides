@@ -34,23 +34,23 @@ import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Test
 import java.util.function.Consumer
 
-@Property(name = "FROM_EMAIL", value = "bob@micronaut.example")
+@Property(name = "FROM_EMAIL", value = "bob@micronaut.example") // <1>
 @Property(name = "FROM_PASSWORD", value = "example-password")
 @Property(name = "FROM_NAME", value = "Micronaut Email")
 @Property(name = "email.demo-recipient", value = "alice@micronaut.example")
-@MicronautTest
-class EmailControllerTest(@Client("/") private val client: HttpClient) {
+@MicronautTest // <2>
+class EmailControllerTest(@Client("/") private val client: HttpClient) { // <3>
 
     private lateinit var sentEmail: Email
 
     @Test
     fun sendsAnEmail() {
         val response: HttpResponse<*> = client.toBlocking().exchange<String, Any>(
-            HttpRequest.POST("/email/send", ""))
+            HttpRequest.POST("/email/send", "")) // <4>
 
         assertEquals(ACCEPTED, response.status())
         val email = sentEmail
-        assertNotNull(email)
+        assertNotNull(email) // <5>
         assertEquals("bob@micronaut.example", email.from.email)
         assertEquals("Micronaut Email", email.from.name)
         assertEquals(1, email.to!!.size)
@@ -60,13 +60,13 @@ class EmailControllerTest(@Client("/") private val client: HttpClient) {
             email.body!![HTML].orElseThrow())
     }
 
-    @MockBean(TransactionalEmailSender::class)
+    @MockBean(TransactionalEmailSender::class) // <6>
     @Named("mock")
     fun mockSender(): TransactionalEmailSender<Message, Unit> = object : TransactionalEmailSender<Message, Unit> {
         override fun getName() = "mock"
 
         override fun send(@Valid email: Email, emailRequest: Consumer<Message>) {
-            sentEmail = email
+            sentEmail = email // <7>
         }
     }
 }

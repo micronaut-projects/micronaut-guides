@@ -27,21 +27,21 @@ EmailSender = java.type("io.micronaut.email.EmailSender")
 BodyType = java.type("io.micronaut.email.BodyType")
 
 
-@ExecuteOn(TaskExecutors.IO)
-@Controller("/email")
+@ExecuteOn(TaskExecutors.BLOCKING)  # <1>
+@Controller("/email")  # <2>
 class EmailController:
     def __init__(
         self,
-        email_sender: EmailSender,
-        recipient: Annotated[str, Value("${email.demo-recipient}")],
+        email_sender: EmailSender,  # <3>
+        recipient: Annotated[str, Value("${email.demo-recipient}")],  # <4>
     ):
         self.email_sender = email_sender
         self.recipient = recipient
 
-    @Post("/send")
+    @Post("/send")  # <5>
     def send(self) -> HttpResponse:
         try:
-            self.email_sender.send(
+            self.email_sender.send(  # <6>
                 Email.builder()
                 .to(self.recipient)
                 .subject("Sending email with Jakarta Mail is Fun")
@@ -51,6 +51,6 @@ class EmailController:
                 )
             )
         except EmailException:
-            return HttpResponse.unprocessableEntity()
+            return HttpResponse.unprocessableEntity()  # <7>
 
-        return HttpResponse.accepted()
+        return HttpResponse.accepted()  # <8>

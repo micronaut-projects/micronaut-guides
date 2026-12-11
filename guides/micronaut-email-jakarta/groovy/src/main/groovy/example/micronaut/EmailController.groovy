@@ -28,30 +28,30 @@ import jakarta.mail.Message
 
 import static io.micronaut.email.BodyType.HTML
 
-@ExecuteOn(TaskExecutors.BLOCKING)
-@Controller('/email')
+@ExecuteOn(TaskExecutors.BLOCKING) // <1>
+@Controller('/email') // <2>
 class EmailController {
 
     private final EmailSender<Message, Void> emailSender
     private final String recipient
 
-    EmailController(EmailSender<Message, Void> emailSender,
-                    @Value('${email.demo-recipient}') String recipient) {
+    EmailController(EmailSender<Message, Void> emailSender, // <3>
+                    @Value('${email.demo-recipient}') String recipient) { // <4>
         this.emailSender = emailSender
         this.recipient = recipient
     }
 
-    @Post('/send')
+    @Post('/send') // <5>
     HttpResponse<?> send() {
         try {
-            emailSender.send(Email.builder()
+            emailSender.send(Email.builder() // <6>
                     .to(recipient)
                     .subject('Sending email with Jakarta Mail is Fun')
                     .body('and <em>easy</em> to do anywhere with <strong>Micronaut Email</strong>', HTML))
         } catch (EmailException ignored) {
-            return HttpResponse.unprocessableEntity()
+            return HttpResponse.unprocessableEntity() // <7>
         }
 
-        HttpResponse.accepted()
+        HttpResponse.accepted() // <8>
     }
 }

@@ -27,23 +27,23 @@ import io.micronaut.scheduling.TaskExecutors
 import io.micronaut.scheduling.annotation.ExecuteOn
 import jakarta.mail.Message
 
-@ExecuteOn(TaskExecutors.BLOCKING)
-@Controller("/email")
+@ExecuteOn(TaskExecutors.BLOCKING) // <1>
+@Controller("/email") // <2>
 class EmailController(
-    private val emailSender: EmailSender<Message, Unit>,
-    @param:Value("\${email.demo-recipient}") private val recipient: String
+    private val emailSender: EmailSender<Message, Unit>, // <3>
+    @param:Value("\${email.demo-recipient}") private val recipient: String // <4>
 ) {
 
-    @Post("/send")
+    @Post("/send") // <5>
     fun send(): HttpResponse<*> {
         return try {
-            emailSender.send(Email.builder()
+            emailSender.send(Email.builder() // <6>
                 .to(recipient)
                 .subject("Sending email with Jakarta Mail is Fun")
                 .body("and <em>easy</em> to do anywhere with <strong>Micronaut Email</strong>", HTML))
-            HttpResponse.accepted<Any>()
+            HttpResponse.accepted<Any>() // <8>
         } catch (ignored: EmailException) {
-            HttpResponse.unprocessableEntity<Any>()
+            HttpResponse.unprocessableEntity<Any>() // <7>
         }
     }
 }

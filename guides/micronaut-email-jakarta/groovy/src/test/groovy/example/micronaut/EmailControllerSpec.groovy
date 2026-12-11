@@ -34,27 +34,27 @@ import java.util.function.Consumer
 import static io.micronaut.email.BodyType.HTML
 import static io.micronaut.http.HttpStatus.ACCEPTED
 
-@Property(name = 'FROM_EMAIL', value = 'bob@micronaut.example')
+@Property(name = 'FROM_EMAIL', value = 'bob@micronaut.example') // <1>
 @Property(name = 'FROM_PASSWORD', value = 'example-password')
 @Property(name = 'FROM_NAME', value = 'Micronaut Email')
 @Property(name = 'email.demo-recipient', value = 'alice@micronaut.example')
-@MicronautTest
+@MicronautTest // <2>
 class EmailControllerSpec extends Specification {
 
     @Inject
     @Client('/')
-    HttpClient client
+    HttpClient client // <3>
 
     Email sentEmail
 
     void 'sends an email'() {
         when:
         HttpResponse<?> response = client.toBlocking().exchange(
-                HttpRequest.POST('/email/send', ''))
+                HttpRequest.POST('/email/send', '')) // <4>
 
         then:
         ACCEPTED == response.status()
-        sentEmail.from.email == 'bob@micronaut.example'
+        sentEmail.from.email == 'bob@micronaut.example' // <5>
         sentEmail.from.name == 'Micronaut Email'
         sentEmail.to.size() == 1
         sentEmail.to.first().email == 'alice@micronaut.example'
@@ -62,7 +62,7 @@ class EmailControllerSpec extends Specification {
         sentEmail.body.get(HTML).orElseThrow() == 'and <em>easy</em> to do anywhere with <strong>Micronaut Email</strong>'
     }
 
-    @MockBean(TransactionalEmailSender)
+    @MockBean(TransactionalEmailSender) // <6>
     @Named('mock')
     TransactionalEmailSender<Message, Void> mockSender() {
         new TransactionalEmailSender() {
@@ -71,7 +71,7 @@ class EmailControllerSpec extends Specification {
             }
 
             def send(Email email, Consumer emailRequest) {
-                sentEmail = email
+                sentEmail = email // <7>
                 return null
             }
         }
