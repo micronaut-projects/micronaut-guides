@@ -77,6 +77,10 @@ class GuideAsciidocGenerator {
         allLines.add(COMMON_LICENSE)
 
         List<String> rawLinesExpanded = expandMacros(allLines, projectDir)
+        List<File> guideDirs = [inputDir]
+        if (metadata.base()) {
+            guideDirs << new File(inputDir.parentFile, metadata.base())
+        }
 
         List<GuidesOption> guidesOptionList = GuideProjectGenerator.guidesOptions(metadata)
                 .findAll { GuidesOption option -> languageFilter == null || option.language == languageFilter }
@@ -106,10 +110,10 @@ class GuideAsciidocGenerator {
                 }
 
                 if (shouldProcessLine(line, 'source:')) {
-                    lines.addAll(sourceIncludeLines(metadata.slug(), line, guidesOption))
+                    lines.addAll(sourceIncludeLines(metadata.slug(), line, guidesOption, guideDirs))
 
                 } else if (shouldProcessLine(line, 'test:')) {
-                    lines.addAll(testIncludeLines(metadata.slug(), line, guidesOption))
+                    lines.addAll(testIncludeLines(metadata.slug(), line, guidesOption, guideDirs))
 
                 } else if (shouldProcessLine(line, 'rawTest:')) {
                     lines.addAll(rawTestIncludeLines(metadata.slug(), line, guidesOption.testFramework))
@@ -450,12 +454,12 @@ class GuideAsciidocGenerator {
         line.substring(macro.length(), line.indexOf('['))
     }
 
-    private static List<String> sourceIncludeLines(String slug, String line, GuidesOption guidesOption) {
-        sourceIncludeLines(slug, line, guidesOption, false, 'source:')
+    private static List<String> sourceIncludeLines(String slug, String line, GuidesOption guidesOption, List<File> guideDirs) {
+        sourceIncludeLines(slug, line, guidesOption, false, 'source:', guideDirs)
     }
 
-    private static List<String> testIncludeLines(String slug, String line, GuidesOption guidesOption) {
-        sourceIncludeLines(slug, line, guidesOption, true, 'test:')
+    private static List<String> testIncludeLines(String slug, String line, GuidesOption guidesOption, List<File> guideDirs) {
+        sourceIncludeLines(slug, line, guidesOption, true, 'test:', guideDirs)
     }
 
     private static List<String> resourceIncludeLines(String slug, String line, GuidesOption guidesOption) {
@@ -488,7 +492,7 @@ class GuideAsciidocGenerator {
         lines
     }
 
-    private static List<String> sourceIncludeLines(String slug, String line, GuidesOption guidesOption, boolean testSource, String macro) {
+    private static List<String> sourceIncludeLines(String slug, String line, GuidesOption guidesOption, boolean testSource, String macro, List<File> guideDirs) {
         String name = extractName(line, macro)
         String appName = extractAppName(line)
         if (appName == DEFAULT_APP_NAME) {
@@ -516,7 +520,12 @@ class GuideAsciidocGenerator {
             }
         } else {
             List<String> attributes = new ArrayList<>()
-            if (!isPyronautPython(guidesOption)) {
+            if (isPyronautPython(guidesOption)) {
+                int firstLine = firstLineAfterPythonLicenseHeader(guideDirs, appName, sourcePath)
+                if (firstLine > 1) {
+                    attributes.add("lines=${firstLine}..-1".toString())
+                }
+            } else {
                 attributes.add("lines=${numberOfLinesInLicenseHeader()}..-1".toString())
             }
             if (StringUtils.isNotEmpty(indent)) {
@@ -650,6 +659,33 @@ class GuideAsciidocGenerator {
         }
         lines << '----'
         lines
+    }
+
+    /**
+     * Python sources only sometimes carry a license header, so the header length is read from the guide's source file.
+     *
+     * @return The 1-based line where the code starts, or 1 if the file has no license header or cannot be found.
+     */
+    private static int firstLineAfterPythonLicenseHeader(List<File> guideDirs, String appName, String sourcePath) {
+        String module = appName ? appName + '/' : ''
+        String relativePath = sourcePath.substring(module.length())
+        File source = guideDirs.collect { File guideDir -> new File(guideDir, "${module}python/${relativePath}") }
+                .find { File file -> file.isFile() }
+        if (source == null) {
+            return 1
+        }
+        List<String> sourceLines = source.readLines()
+        int header = 0
+        while (header < sourceLines.size() && sourceLines[header].startsWith('#')) {
+            header++
+        }
+        if (header == 0 || !sourceLines.subList(0, header).any { String sourceLine -> sourceLine.contains('Licensed under') }) {
+            return 1
+        }
+        while (header < sourceLines.size() && sourceLines[header].isBlank()) {
+            header++
+        }
+        header + 1
     }
 
     private static boolean isPyronautPython(GuidesOption guidesOption) {
