@@ -15,6 +15,7 @@
  */
 package example.micronaut;
 
+//tag::imports[]
 import io.micronaut.http.HttpRequest;
 import io.micronaut.http.HttpResponse;
 import io.micronaut.http.MediaType;
@@ -29,6 +30,7 @@ import io.micronaut.http.HttpStatus;
 import io.micronaut.http.annotation.Status;
 import java.net.URI;
 import java.util.Optional;
+//end::imports[]
 
 //tag::class[]
 public interface ProfilePicturesApi {

@@ -1,0 +1,273 @@
+This guide shows how to create a Micronaut application that stores, retrieves, and deletes user profile pictures in Azure Blob Storage using the Micronaut Object Storage API.
+
+The https://micronaut-projects.github.io/micronaut-object-storage/latest/guide/[Micronaut Object Storage API] provides a uniform API to create, read, and delete objects in the major cloud providers.
+
+Using this API enables the creation of portable applications that can work with different cloud providers.
+
+== What you will need
+
+To complete this guide, you will need the following:
+
+* JDK 25 or higher.
+common:setting-up-desktop.adoc[]
+common:setting-up-cloud-accounts-azure.adoc[]
+* An Azure user with sufficient permissions to create and manage Azure Storage accounts and containers, and to assign the Storage Blob Data Contributor role.
+
+common:completesolution.adoc[]
+
+common:create-app-features.adoc[]
+
+== Set Up Azure Resources
+
+Log in to Azure:
+
+[source,bash]
+----
+az login
+----
+
+Set the environment variables used by the Azure CLI commands below. Azure Storage account names must be globally unique, 3 to 24 characters long, and contain only lowercase letters and numbers. Change `STORAGE_NAME` if the example name is unavailable.
+
+[source,bash]
+----
+export LOCATION=eastus
+export RESOURCE_GROUP_NAME=micronaut-guide-resources
+export STORAGE_NAME=micronautguideblob123
+export CONTAINER_NAME=profile-pictures
+export SUBSCRIPTION_ID=$(az account show --query id --output tsv)
+export SUBSCRIPTION_EMAIL=$(az account show --query user.name --output tsv)
+----
+
+=== Create a Resource Group
+
+Create a resource group for the resources used in this guide:
+
+[source,bash]
+----
+az group create --location "$LOCATION" --name "$RESOURCE_GROUP_NAME"
+----
+
+=== Register the Storage Resource Provider
+
+Register `Microsoft.Storage` if it is not already registered for your subscription:
+
+[source,bash]
+----
+az provider register --namespace Microsoft.Storage --wait
+----
+
+=== Create a Storage Account
+
+Create an Azure Storage account:
+
+[source,bash]
+----
+az storage account create \
+  --name "$STORAGE_NAME" \
+  --resource-group "$RESOURCE_GROUP_NAME" \
+  --encryption-services blob \
+  --location "$LOCATION" \
+  --sku Standard_ZRS
+----
+
+=== Grant Blob Data Access
+
+Assign yourself the Storage Blob Data Contributor role on the storage account. This allows the application and Azure CLI to upload, retrieve, and delete files in its containers:
+
+[source,bash]
+----
+az role assignment create \
+  --role "Storage Blob Data Contributor" \
+  --assignee "$SUBSCRIPTION_EMAIL" \
+  --scope "/subscriptions/$SUBSCRIPTION_ID/resourceGroups/$RESOURCE_GROUP_NAME/providers/Microsoft.Storage/storageAccounts/$STORAGE_NAME"
+----
+
+The role assignment can take a few minutes to propagate. This grants access to blob data across the storage account. The Azure SDK uses the default Azure credential chain; locally, it can use the identity from `az login`.
+
+=== Create a Blob Container
+
+Create the container that will hold profile pictures:
+
+[source,bash]
+----
+az storage container create \
+  --account-name "$STORAGE_NAME" \
+  --name "$CONTAINER_NAME" \
+  --auth-mode login
+----
+
+== Configure the Application
+
+Add the container and storage account endpoint to `src/main/resources/application.properties`:
+
+resource:application.properties[tag=object-storage]
+
+The container defaults to `profile-pictures`. Set `STORAGE_NAME` to the Azure Storage account name you created, in the same terminal environment used to start the application. If you start the application from a new terminal, export `STORAGE_NAME` there too.
+
+For other authentication options, see the https://micronaut-projects.github.io/micronaut-azure/latest/guide/[Micronaut Azure documentation].
+
+The application accepts uploaded files up to 20 MB. Configure the multipart limit in the same file:
+
+resource:application.properties[tag=server-max-file-size]
+
+== Profile Pictures API and Controller
+
+The application exposes endpoints to upload, retrieve, and delete profile pictures. Each object key is the user's ID with a `.jpg` extension.
+
+external:micronaut-object-storage-base/controller-api.adoc[]
+
+Implement the API in `ProfilePicturesController.java` using `ObjectStorageOperations`, the cloud-independent API for object storage operations. Start with the controller class and its dependencies:
+
+source:ProfilePicturesController[tags=imports|begin-class|end-class]
+
+Add each endpoint method below inside the controller class, before its final closing brace.
+
+callout:controller[arg0=/pictures]
+callout:executes-on[]
+<.> `ObjectStorageOperations` is the cloud-independent API; the Azure feature provides the `AzureBlobStorageOperations` implementation.
+callout:object-storage-host-resolver[]
+
+=== Upload a Profile Picture
+
+Add the `upload` method and its helper methods to `ProfilePicturesController.java`. It receives a multipart file and a `userId`, stores the file with the key `userId.jpg`, and returns the object's `ETag` and location:
+
+source:ProfilePicturesController[tags=upload,indent=0]
+
+callout:object-storage-key[]
+callout:object-storage-request[]
+callout:object-storage-upload-response[arg0=https://learn.microsoft.com/en-us/java/api/com.azure.storage.blob.models.blockblobitem?view=azure-java-stable,arg1=BlockBlobItem]
+callout:object-storage-location[]
+callout:object-storage-response[]
+
+=== Download a Profile Picture
+
+Add the `download` method and its helper method to `ProfilePicturesController.java`. It retrieves the object and streams it to the client:
+
+source:ProfilePicturesController[tags=download,indent=0]
+
+callout:object-storage-entry-to-response[arg0=ObjectStorageEntry]
+
+=== Delete a Profile Picture
+
+Add the `delete` method to `ProfilePicturesController.java`. It removes the object with the matching key:
+
+source:ProfilePicturesController[tags=delete,indent=0]
+
+common:runapp.adoc[]
+
+== Test the Application
+
+While the application is running, open a second terminal, and export these variables:
+
+[source,bash]
+----
+export STORAGE_NAME=micronautguideblob123
+export CONTAINER_NAME=profile-pictures
+----
+
+Replace `micronautguideblob123` if you used a different storage account name.
+Save a JPEG image as `$HOME/Pictures/profile.jpg` before running the following requests.
+
+=== Upload a Profile Picture
+
+Upload the file using a unique user ID:
+
+[source,bash]
+----
+curl -i -F "fileUpload=@$HOME/Pictures/profile.jpg" http://localhost:8080/pictures/profile
+----
+
+The response includes the object's location and `ETag`.
+
+Use the Azure CLI to verify that the blob is in the container:
+
+[source,bash]
+----
+az storage blob list \
+  --account-name "$STORAGE_NAME" \
+  --container-name "$CONTAINER_NAME" \
+  --auth-mode login \
+  --output table
+----
+
+=== Download a Profile Picture
+
+Download the picture and save it in your `Pictures` directory as `user_name.jpg`:
+
+[source,bash]
+----
+curl http://localhost:8080/pictures/user_name --output "$HOME/Pictures/user_name.jpg"
+----
+
+=== Delete a Profile Picture
+
+Delete the picture:
+
+[source,bash]
+----
+curl -X DELETE http://localhost:8080/pictures/user_name
+----
+
+List the container's blobs again to confirm that the picture was deleted:
+
+[source,bash]
+----
+az storage blob list \
+  --account-name "$STORAGE_NAME" \
+  --container-name "$CONTAINER_NAME" \
+  --auth-mode login \
+  --output table
+----
+
+:exclude-for-languages:groovy,python
+
+== GraalVM Native Image Configuration
+
+The Azure SDK initializes its logging classes when the native executable is built. Create the following file so that the SLF4J, Logback, and other classes they reference are also initialized at build time:
+
+resource:META-INF/native-image/example.micronaut/native-image.properties[]
+
+:exclude-for-languages:
+
+common:graal-with-plugins.adoc[]
+
+=== Run and Test the Native Executable
+
+In the same terminal, run the native executable. Make sure `STORAGE_NAME` is set in that terminal.
+
+:exclude-for-build:maven
+
+[source,bash]
+----
+export STORAGE_NAME=micronautguideblob123
+./build/native/nativeCompile/micronautguide
+----
+
+:exclude-for-build:
+
+:exclude-for-build:gradle
+
+[source,bash]
+----
+export STORAGE_NAME=micronautguideblob123
+./target/micronautguide
+----
+
+:exclude-for-build:
+
+Replace `micronautguideblob123` if you used a different storage account name.
+Keep the native application running, open a second terminal, and repeat the upload, download, delete, and Azure CLI verification steps in <<test-the-application,Test the Application>>.
+
+== Clean Up Azure Resources
+
+Delete the resource group and the resources created for this guide:
+
+[source,bash]
+----
+az group delete --name "$RESOURCE_GROUP_NAME" --yes
+----
+
+**Next Steps**
+
+* https://micronaut-projects.github.io/micronaut-object-storage/latest/guide/[Micronaut Object Storage]
+* https://learn.microsoft.com/en-us/azure/storage/blobs/storage-blobs-introduction[Azure Blob Storage]
