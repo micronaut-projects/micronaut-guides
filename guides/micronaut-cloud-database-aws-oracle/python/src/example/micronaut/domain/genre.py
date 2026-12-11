@@ -24,5 +24,5 @@ from micronaut.serde.annotation import Serdeable
 @Serdeable  # <1>
 @MappedEntity  # <2>
 class Genre:
-    id: Annotated[int | None, Id, GeneratedValue(GeneratedValue.Type.IDENTITY)] = None  # <3> <4>
+    id: Annotated[int | None, Id, GeneratedValue(GeneratedValue.Type.AUTO)] = None  # <3> <4>
     name: Annotated[str, NotBlank] = ""
