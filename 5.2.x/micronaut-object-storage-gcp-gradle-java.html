@@ -122,7 +122,7 @@
 </ul>
 </li>
 <li><a href="#solution">4. Solution</a></li>
-<li><a href="#writing-the-application">5. Writing the Application</a></li>
+<li><a href="#create-the-application">5. Create the Application</a></li>
 <li><a href="#create-a-bucket">6. Create a bucket</a></li>
 <li><a href="#controller-api">7. Controller API</a>
 <ul class="sectlevel2">
@@ -297,14 +297,14 @@ In GCP, project ids are globally unique, so the id you used above is the one you
 <div class="ulist">
 <ul>
 <li>
-<p><a href="micronaut-object-storage-gcp-gradle-java.zip">Download</a> and unzip the source</p>
+<p><a href="micronaut-object-storage-gcp-gradle-java.zip">Download</a> and unzip the source.</p>
 </li>
 </ul>
 </div>
 </div>
 </div>
 <div class="sect1">
-<h2 id="writing-the-application">5. Writing the Application</h2>
+<h2 id="create-the-application">5. Create the Application</h2>
 <div class="sectionbody">
 <div class="paragraph">
 <p>Create an application using the <a href="https://docs.micronaut.io/latest/guide/#cli">Micronaut Command Line Interface</a> or with <a href="https://launch.micronaut.io">Micronaut Launch</a>.</p>
@@ -382,12 +382,27 @@ If you have an existing Micronaut application and want to add the functionality 
 <h2 id="controller-api">7. Controller API</h2>
 <div class="sectionbody">
 <div class="paragraph">
-<p>Let&#8217;s define an interface with the endpoints of the profile pictures microservice:</p>
+<p>Define an interface with the endpoints of the profile pictures microservice:</p>
 </div>
 <div class="listingblock">
 <div class="title">src/main/java/example/micronaut/ProfilePicturesApi.java</div>
 <div class="content">
-<pre class="rouge highlight"><code data-lang="java"><span class="kd">public</span> <span class="kd">interface</span> <span class="nc">ProfilePicturesApi</span> <span class="o">{</span>
+<pre class="rouge highlight"><code data-lang="java"><span class="kn">import</span> <span class="nn">io.micronaut.http.HttpRequest</span><span class="o">;</span>
+<span class="kn">import</span> <span class="nn">io.micronaut.http.HttpResponse</span><span class="o">;</span>
+<span class="kn">import</span> <span class="nn">io.micronaut.http.MediaType</span><span class="o">;</span>
+<span class="kn">import</span> <span class="nn">io.micronaut.http.annotation.Delete</span><span class="o">;</span>
+<span class="kn">import</span> <span class="nn">io.micronaut.http.annotation.Get</span><span class="o">;</span>
+<span class="kn">import</span> <span class="nn">io.micronaut.http.annotation.Post</span><span class="o">;</span>
+<span class="kn">import</span> <span class="nn">io.micronaut.http.multipart.CompletedFileUpload</span><span class="o">;</span>
+<span class="kn">import</span> <span class="nn">io.micronaut.http.server.types.files.StreamedFile</span><span class="o">;</span>
+<span class="kn">import</span> <span class="nn">io.micronaut.objectstorage.ObjectStorageEntry</span><span class="o">;</span>
+<span class="kn">import</span> <span class="nn">io.micronaut.objectstorage.response.UploadResponse</span><span class="o">;</span>
+<span class="kn">import</span> <span class="nn">io.micronaut.http.HttpStatus</span><span class="o">;</span>
+<span class="kn">import</span> <span class="nn">io.micronaut.http.annotation.Status</span><span class="o">;</span>
+<span class="kn">import</span> <span class="nn">java.net.URI</span><span class="o">;</span>
+<span class="kn">import</span> <span class="nn">java.util.Optional</span><span class="o">;</span>
+
+<span class="kd">public</span> <span class="kd">interface</span> <span class="nc">ProfilePicturesApi</span> <span class="o">{</span>
 
     <span class="nd">@Post</span><span class="o">(</span><span class="n">uri</span> <span class="o">=</span> <span class="s">"/{userId}"</span><span class="o">,</span> <span class="n">consumes</span> <span class="o">=</span> <span class="nc">MediaType</span><span class="o">.</span><span class="na">MULTIPART_FORM_DATA</span><span class="o">)</span> <i class="conum" data-value="1"></i><b>(1)</b>
     <span class="nc">HttpResponse</span> <span class="nf">upload</span><span class="o">(</span><span class="nc">CompletedFileUpload</span> <span class="n">fileUpload</span><span class="o">,</span> <span class="nc">String</span> <span class="n">userId</span><span class="o">,</span> <span class="nc">HttpRequest</span><span class="o">&lt;?&gt;</span> <span class="n">request</span><span class="o">);</span>
@@ -420,9 +435,6 @@ If you have an existing Micronaut application and want to add the functionality 
 <td>The <a href="https://docs.micronaut.io/latest/api/io/micronaut/http/annotation/Delete.html">@Delete</a> annotation maps the <code>delete</code> method to an HTTP Delete request on <code>/{userId}</code>.</td>
 </tr>
 </table>
-</div>
-<div class="paragraph">
-<p>And then, an implementation with the required dependencies:</p>
 </div>
 <div class="listingblock">
 <div class="title">src/main/java/example/micronaut/ProfilePicturesController.java</div>
@@ -514,7 +526,7 @@ and then return its <code>ETag</code> in an HTTP response header to the client:<
 </tr>
 <tr>
 <td><i class="conum" data-value="4"></i><b>4</b></td>
-<td>We return the absolute URL of the resource in the <code>Location</code> header.</td>
+<td>It returns the absolute URL of the resource in the <code>Location</code> header.</td>
 </tr>
 <tr>
 <td><i class="conum" data-value="5"></i><b>5</b></td>
@@ -606,7 +618,7 @@ which then would have to be implemented in the download endpoint. But this is be
 <h2 id="running-the-application">8. Running the Application</h2>
 <div class="sectionbody">
 <div class="paragraph">
-<p>Run the application which starts on port 8080:</p>
+<p>To run the application, use the following command, which starts the application on port 8080:</p>
 </div>
 <div class="listingblock">
 <div class="content">
@@ -649,16 +661,7 @@ Only Java and Kotlin projects support using GraalVM&#8217;s <code>native-image</
 <p>For installation on Windows, or for a manual installation on Linux or Mac, see the <a href="https://www.graalvm.org/latest/docs/getting-started/">GraalVM Getting Started</a> documentation.</p>
 </div>
 <div class="paragraph">
-<p>The previous command installs Oracle GraalVM 25.0, which is free to use in production and free to redistribute, at no cost, under the <a href="https://www.oracle.com/downloads/licenses/graal-free-license.html">GraalVM Free Terms and Conditions</a>.</p>
-</div>
-<div class="paragraph">
-<p>Alternatively, you can install the latest feature release of <a href="https://github.com/graalvm/graalvm-ce-builds/releases/">GraalVM Community Edition</a>:</p>
-</div>
-<div class="listingblock">
-<div class="title">Java 25</div>
-<div class="content">
-<pre class="rouge highlight"><code data-lang="bash">sdk <span class="nb">install </span>java 25.6.5.1-graalce</code></pre>
-</div>
+<p>The previous command installs Oracle GraalVM, which is free to use in production and free to redistribute, at no cost, under the <a href="https://www.oracle.com/downloads/licenses/graal-free-license.html">GraalVM Free Terms and Conditions</a>. Alternatively, you can use the <a href="https://github.com/graalvm/graalvm-ce-builds/releases/">GraalVM Community Edition</a>.</p>
 </div>
 </div>
 <div class="sect2">
