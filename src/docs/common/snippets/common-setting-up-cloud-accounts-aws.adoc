@@ -1,0 +1,17 @@
+* An Amazon Web Services (AWS) account (create a paid or free trial account at https://console.aws.amazon.com/console/home[signin.aws.amazon.com]).
+* The AWS Command Line Interface (CLI), https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html[installed] and https://docs.aws.amazon.com/cli/latest/userguide/getting-started-quickstart.html[configured].
+* An administrator account to use instead of your AWS root account. If you do not have one already, run the following commands to create one:
++
+[source,bash]
+----
+aws iam create-group --group-name Administrators
+aws iam create-user --user-name Administrator
+aws iam add-user-to-group --user-name Administrator --group-name Administrators
+aws iam attach-group-policy --group-name Administrators \
+                            --policy-arn $(aws iam list-policies \
+                            --query 'Policies[?PolicyName==`AdministratorAccess`].{ARN:Arn}' \
+                            --output text)
+aws iam create-access-key --user-name Administrator
+----
++
+Then run `aws configure` to configure your AWS CLI to use the administrator account you created, including your default region.
