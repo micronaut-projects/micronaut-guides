@@ -16,7 +16,8 @@
 import java
 
 from micronaut.http import HttpRequest, HttpResponse
-from micronaut.http.annotation import Controller, Delete, Get, Post
+from micronaut.http import HttpStatus
+from micronaut.http.annotation import Controller, Delete, Get, Post, Status
 from micronaut.scheduling import TaskExecutors
 from micronaut.scheduling.annotation import ExecuteOn
 
@@ -87,6 +88,7 @@ class ProfilePicturesController(ProfilePicturesApi):
 
     #tag::delete[]
     @Delete("/{userId}")
+    @Status(HttpStatus.NO_CONTENT)
     def delete(self, userId: str) -> None:
         self.object_storage.delete(self.build_key(userId))
     #end::delete[]
