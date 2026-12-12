@@ -9,7 +9,12 @@ Using this API enables the creation of portable applications that can work with 
 To complete this guide, you will need the following:
 
 * JDK 25 or higher.
+:exclude-for-languages:python
 common:setting-up-desktop.adoc[]
+:exclude-for-languages:
+:only-for-languages:python
+* Python 3.10 or later with the Pyronaut CLI installed. Follow the https://pyronaut.io/docs/#3-installing-pyronaut[Pyronaut installation instructions]; `pyronaut setup` provisions https://graalpy.org/python-developers/[GraalPy].
+:only-for-languages:
 common:setting-up-cloud-accounts-azure.adoc[]
 * An Azure user with sufficient permissions to create and manage Azure Storage accounts and containers, and to assign the Storage Blob Data Contributor role.
 
@@ -98,17 +103,27 @@ az storage container create \
 
 == Configure the Application
 
+:exclude-for-languages:python
 Add the container and storage account endpoint to `src/main/resources/application.properties`:
-
 resource:application.properties[tag=object-storage]
+:exclude-for-languages:
+:only-for-languages:python
+Add the container and storage account endpoint to `config/application.toml`:
+resource:application.toml[tag=object-storage]
+:only-for-languages:
 
 The container defaults to `profile-pictures`. Set `STORAGE_NAME` to the Azure Storage account name you created, in the same terminal environment used to start the application. If you start the application from a new terminal, export `STORAGE_NAME` there too.
 
 For other authentication options, see the https://micronaut-projects.github.io/micronaut-azure/latest/guide/[Micronaut Azure documentation].
 
-The application accepts uploaded files up to 20 MB. Configure the multipart limit in the same file:
+The application accepts uploaded files up to 20 MiB. Set the file limit to 20 MiB and the total request limit to 25 MiB to allow for multipart overhead:
 
-resource:application.properties[tag=server-max-file-size]
+:exclude-for-languages:python
+resource:application.properties[tags=server-max-file-size|server-max-request-size]
+:exclude-for-languages:
+:only-for-languages:python
+resource:application.toml[tags=server-max-file-size|server-max-request-size]
+:only-for-languages:
 
 == Profile Pictures API and Controller
 
@@ -116,11 +131,11 @@ The application exposes endpoints to upload, retrieve, and delete profile pictur
 
 external:micronaut-object-storage-base/controller-api.adoc[]
 
-Implement the API in `ProfilePicturesController.java` using `ObjectStorageOperations`, the cloud-independent API for object storage operations. Start with the controller class and its dependencies:
+Implement the API in `ProfilePicturesController` using `ObjectStorageOperations`, the cloud-independent API for object storage operations. Start with the controller class and its dependencies:
 
 source:ProfilePicturesController[tags=imports|begin-class|end-class]
 
-Add each endpoint method below inside the controller class, before its final closing brace.
+Add each endpoint method below inside the controller class. In the Python variant, keep the indentation shown so each method remains part of the class.
 
 callout:controller[arg0=/pictures]
 callout:executes-on[]
@@ -129,9 +144,14 @@ callout:object-storage-host-resolver[]
 
 === Upload a Profile Picture
 
-Add the `upload` method and its helper methods to `ProfilePicturesController.java`. It receives a multipart file and a `userId`, stores the file with the key `userId.jpg`, and returns the object's `ETag` and location:
+Add the `upload` method and its helper methods to `ProfilePicturesController`. It receives a multipart file and a `userId`, stores the file with the key `userId.jpg`, and returns the object's `ETag` and location:
 
+:exclude-for-languages:python
 source:ProfilePicturesController[tags=upload,indent=0]
+:exclude-for-languages:
+:only-for-languages:python
+source:ProfilePicturesController[tags=upload]
+:only-for-languages:
 
 callout:object-storage-key[]
 callout:object-storage-request[]
@@ -141,17 +161,27 @@ callout:object-storage-response[]
 
 === Download a Profile Picture
 
-Add the `download` method and its helper method to `ProfilePicturesController.java`. It retrieves the object and streams it to the client:
+Add the `download` method and its helper method to `ProfilePicturesController`. It retrieves the object and streams it to the client:
 
+:exclude-for-languages:python
 source:ProfilePicturesController[tags=download,indent=0]
+:exclude-for-languages:
+:only-for-languages:python
+source:ProfilePicturesController[tags=download]
+:only-for-languages:
 
 callout:object-storage-entry-to-response[arg0=ObjectStorageEntry]
 
 === Delete a Profile Picture
 
-Add the `delete` method to `ProfilePicturesController.java`. It removes the object with the matching key:
+Add the `delete` method to `ProfilePicturesController`. It removes the object with the matching key:
 
+:exclude-for-languages:python
 source:ProfilePicturesController[tags=delete,indent=0]
+:exclude-for-languages:
+:only-for-languages:python
+source:ProfilePicturesController[tags=delete]
+:only-for-languages:
 
 common:runapp.adoc[]
 
@@ -227,9 +257,9 @@ The Azure SDK initializes its logging classes when the native executable is buil
 
 resource:META-INF/native-image/example.micronaut/native-image.properties[]
 
-:exclude-for-languages:
-
 common:graal-with-plugins.adoc[]
+
+:exclude-for-languages:groovy,python
 
 === Run and Test the Native Executable
 
@@ -257,6 +287,7 @@ export STORAGE_NAME=micronautguideblob123
 
 Replace `micronautguideblob123` if you used a different storage account name.
 Keep the native application running, open a second terminal, and repeat the upload, download, delete, and Azure CLI verification steps in <<test-the-application,Test the Application>>.
+:exclude-for-languages:
 
 == Clean Up Azure Resources
 
