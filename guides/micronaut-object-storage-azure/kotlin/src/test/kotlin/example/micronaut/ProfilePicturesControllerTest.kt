@@ -21,10 +21,12 @@ import io.micronaut.http.HttpStatus
 import io.micronaut.http.MediaType
 import io.micronaut.http.client.HttpClient
 import io.micronaut.http.client.annotation.Client
+import io.micronaut.http.client.exceptions.HttpClientResponseException
 import io.micronaut.http.client.multipart.MultipartBody
 import io.micronaut.test.extensions.junit5.annotation.MicronautTest
 import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Test
 import java.nio.file.Files
 
@@ -58,7 +60,9 @@ class ProfilePicturesControllerTest(@param:Client("/") private val httpClient: H
         val deleted = client.exchange(HttpRequest.DELETE<Any>(location), String::class.java)
         assertEquals(HttpStatus.NO_CONTENT, deleted.status)
 
-        val missing = client.exchange(HttpRequest.GET<Any>(location), String::class.java)
+        val missing = assertThrows(HttpClientResponseException::class.java) {
+            client.exchange(HttpRequest.GET<Any>(location), String::class.java)
+        }
         assertEquals(HttpStatus.NOT_FOUND, missing.status)
     }
 }
