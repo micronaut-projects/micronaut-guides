@@ -1,0 +1,181 @@
+external:micronaut-cloud-trace-base/start.adoc[]
+
+* An Azure account. See https://azure.microsoft.com/free/[Create an Azure account].
+* The Azure CLI. Follow the https://learn.microsoft.com/cli/azure/install-azure-cli[Azure documentation] to install or update it.
+* An Azure user with permissions to create and manage resource groups, Log Analytics workspaces, and Application Insights resources.
+
+external:micronaut-cloud-trace-base/create-app.adoc[]
+
+== Create Azure Resources
+
+Create a resource group, a Log Analytics workspace, and an Application Insights resource. You can change these names and the Azure region as needed.
+
+Sign in to Azure CLI and select the subscription where you want to create these resources:
+
+[source,bash]
+----
+az login
+az account show --output table
+----
+
+Check that the intended subscription is selected before creating resources. If it is not, select it with `az account set --subscription` followed by its name or ID.
+
+[source,bash]
+----
+export LOCATION=eastus
+export RESOURCE_GROUP_NAME=micronaut-tracing-resources
+export WORKSPACE_NAME=micronaut-tracing-workspace
+export APPLICATION_INSIGHTS_NAME=micronaut-tracing-app
+----
+
+Register the `Microsoft.OperationalInsights` resource provider:
+
+[source,bash]
+----
+az provider register --namespace Microsoft.OperationalInsights
+----
+
+Wait until registration completes before creating the workspace. Check the status with:
+
+[source,bash]
+----
+az provider show --namespace Microsoft.OperationalInsights --query registrationState --output tsv
+----
+
+Create a resource group:
+
+[source,bash]
+----
+az group create --location "$LOCATION" --name "$RESOURCE_GROUP_NAME"
+----
+
+Create a Log Analytics workspace:
+
+[source,bash]
+----
+az monitor log-analytics workspace create \
+  --workspace-name "$WORKSPACE_NAME" \
+  --location "$LOCATION" \
+  --resource-group "$RESOURCE_GROUP_NAME"
+----
+
+Install the Application Insights CLI extension and create the Application Insights resource linked to the workspace:
+
+[source,bash]
+----
+az extension add --name application-insights
+az monitor app-insights component create \
+  --app "$APPLICATION_INSIGHTS_NAME" \
+  --location "$LOCATION" \
+  --resource-group "$RESOURCE_GROUP_NAME" \
+  --workspace "$WORKSPACE_NAME"
+----
+
+The command output includes a `connectionString`. Keep it private; the application uses it to send telemetry to Azure Monitor.
+
+== Configure Azure Monitor Tracing
+
+Set the connection string in an environment variable. Replace the value with the `connectionString` returned when you created the Application Insights resource:
+
+[source,bash]
+----
+export AZURE_TRACING_CONNECTION_STRING='InstrumentationKey=...;IngestionEndpoint=https://...;LiveEndpoint=https://...;ApplicationId=...'
+----
+
+:exclude-for-languages:python
+The generated application does not include this Azure-specific setting. Add the following property to `src/main/resources/application.properties`:
+
+resource:application.properties[tag=azure-tracing]
+:exclude-for-languages:
+
+:exclude-for-languages:java,kotlin,groovy
+The generated Python application does not include this Azure-specific setting. Add the following property to `config/application.toml`:
+
+resource:application.toml[tag=azure-tracing]
+:exclude-for-languages:
+
+== Run the Application
+
+The application can send traces to Azure Monitor while it runs locally.
+
+common:runapp-instructions.adoc[]
+
+Keep the application running. Open the Application Insights resource in the https://portal.azure.com/[Azure portal] and select **Investigate** > **Application** > **Performance** or **Transaction search** to view incoming traces.
+
+== Generate Traces
+
+The application creates spans for HTTP server and client requests, and custom spans for inventory and order operations. It includes a simulated warehouse endpoint so a request can produce a distributed trace with multiple spans.
+
+=== Get an Item Count
+
+Request the inventory for an item:
+
+[source,bash]
+----
+curl http://localhost:8080/store/inventory/laptop
+----
+
+In Application Insights, open **Transaction search** and select the request to inspect its spans. It may take a few minutes for new telemetry to appear.
+
+=== Order an Item
+
+Send an order request:
+
+[source,bash]
+----
+curl -X POST http://localhost:8080/store/order \
+  -H 'Content-Type: application/json' \
+  -d '{"item":"laptop", "count":5}'
+----
+
+Select the latest request in Application Insights to inspect the trace, including the warehouse call.
+
+=== Get the Inventory
+
+List all inventory:
+
+[source,bash]
+----
+curl http://localhost:8080/store/inventory
+----
+
+This request queries each item and may produce several spans. Inspect the trace in Application Insights.
+
+external:micronaut-tracing-azure/native-image.adoc[]
+
+:exclude-for-languages:groovy,python
+
+== Run and Test the Native Executable
+
+Run the generated executable. Then repeat the requests in <<generate-traces,Generate Traces>> and inspect the new traces in Application Insights.
+
+:exclude-for-build:maven
+
+[source,bash]
+----
+./build/native/nativeCompile/micronautguide
+----
+
+:exclude-for-build:
+:exclude-for-build:gradle
+
+[source,bash]
+----
+./target/micronautguide
+----
+
+:exclude-for-build:
+:exclude-for-languages:
+
+== Clean Up Azure Resources
+
+Delete the resource group and the Azure resources created for this guide when you are finished:
+
+[source,bash]
+----
+az group delete --name "$RESOURCE_GROUP_NAME" --yes --no-wait
+----
+
+external:micronaut-cloud-trace-base/end.adoc[]
+
+Read more about https://micronaut-projects.github.io/micronaut-azure/latest/guide/#azureTracing[Micronaut Azure Tracing].
