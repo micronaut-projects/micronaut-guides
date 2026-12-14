@@ -15,6 +15,7 @@
  */
 package example.micronaut
 
+import io.micronaut.context.annotation.Property
 import io.micronaut.http.HttpHeaders
 import io.micronaut.http.HttpRequest
 import io.micronaut.http.HttpStatus
@@ -31,6 +32,7 @@ import org.junit.jupiter.api.Test
 import java.nio.file.Files
 
 @MicronautTest
+@Property(name = "STORAGE_NAME", value = "teststorage")
 class ProfilePicturesControllerTest(@param:Client("/") private val httpClient: HttpClient) {
 
     @Test

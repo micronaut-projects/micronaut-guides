@@ -15,6 +15,7 @@
  */
 package example.micronaut
 
+import io.micronaut.context.annotation.Property
 import io.micronaut.http.HttpRequest
 import io.micronaut.http.HttpStatus
 import io.micronaut.http.MediaType
@@ -30,6 +31,7 @@ import java.nio.file.Files
 import java.util.Arrays
 
 @MicronautTest
+@Property(name = "STORAGE_NAME", value = "teststorage")
 class ProfilePicturesControllerSpec extends Specification {
 
     @Inject
