@@ -1,0 +1,135 @@
+external:micronaut-metrics-azure/start.adoc[]
+
+common:completesolution.adoc[]
+
+common:create-app-features.adoc[]
+
+The `micrometer-annotation` feature enables metric annotations, while `micrometer-azure-monitor` adds the registry that exports metrics to Azure Monitor.
+
+=== Configure Metric Collection
+
+Micrometer exposes application metrics through the `/metrics` endpoint. Add the Azure Monitor registry dependency if it is not already present:
+
+dependency:micronaut-micrometer-registry-azure-monitor[groupId=io.micronaut.micrometer]
+
+Enable standard metric groups and configure the registry. Set the instrumentation key returned by Application Insights in the `AZUREMONITOR_INSTRUMENTATION_KEY` environment variable:
+
+:exclude-for-languages:python
+resource:application.properties[tag=metrics]
+:exclude-for-languages:
+:only-for-languages:python
+resource:application.toml[tag=metrics]
+:only-for-languages:
+
+=== Book API
+
+Create the `Book`, `BookService`, and `BookController` source files shown below. The application keeps a small book catalog in memory. The controller uses `@Timed` to record how long listing books takes and `@Counted` to count ISBN lookups.
+
+source:Book[]
+
+source:BookService[]
+
+source:BookController[]
+
+=== Record Custom Metrics
+
+Create a scheduled service that counts titles containing `microservice`. It records the number of updates, the time spent updating, and the latest count:
+
+source:MicroserviceBooksNumberService[]
+
+:exclude-for-languages:python
+Create `src/test/resources/application-test.properties` to disable Azure Monitor metric export and defer the scheduled task during tests:
+
+testResource:application-test.properties[]
+
+:exclude-for-languages:
+
+common:testApp.adoc[]
+
+== Create Azure Resources
+
+Sign in to Azure and set values for a resource group, region, Log Analytics workspace, and Application Insights resource:
+
+[source,bash]
+----
+az login
+export LOCATION=eastus
+export RESOURCE_GROUP_NAME=micronaut-metrics-resources
+export WORKSPACE_NAME=micronaut-metrics-workspace
+export APPLICATION_INSIGHTS_NAME=micronaut-metrics-app
+----
+
+Create the resource group, workspace, and Application Insights component:
+
+[source,bash]
+----
+az group create --location "$LOCATION" --name "$RESOURCE_GROUP_NAME"
+az provider register --namespace Microsoft.OperationalInsights --wait
+az monitor log-analytics workspace create \
+  --workspace-name "$WORKSPACE_NAME" \
+  --location "$LOCATION" \
+  --resource-group "$RESOURCE_GROUP_NAME"
+az extension add --name application-insights
+az monitor app-insights component create \
+  --app "$APPLICATION_INSIGHTS_NAME" \
+  --location "$LOCATION" \
+  --resource-group "$RESOURCE_GROUP_NAME" \
+  --workspace "$WORKSPACE_NAME"
+----
+
+Copy the `instrumentationKey` from the Application Insights command output. Set it in the environment when starting the application; do not commit it to source control.
+
+Set the instrumentation key in the environment before starting the application:
+
+[source,bash]
+----
+export AZUREMONITOR_INSTRUMENTATION_KEY='<instrumentation-key>'
+----
+
+common:runapp.adoc[]
+
+In another terminal, call the book endpoints to create the request metrics:
+
+[source,bash]
+----
+curl http://localhost:8080/books
+curl http://localhost:8080/books/9781491950357
+curl http://localhost:8080/metrics/books.index
+curl http://localhost:8080/metrics/books.find
+curl http://localhost:8080/metrics/microserviceBooksNumber.latest
+----
+
+Metrics are exported on the registry's configured interval. In the Azure portal, open the Application Insights resource and use **Metrics** to select and chart the exported metrics.
+
+common:graal-with-plugins.adoc[]
+
+:exclude-for-languages:groovy,python
+Run the native executable with the Azure instrumentation key set in the environment. Then repeat the `curl` requests above and check the exported metrics in Application Insights:
+
+:exclude-for-build:maven
+[source,bash]
+----
+export AZUREMONITOR_INSTRUMENTATION_KEY='<instrumentation-key>'
+./build/native/nativeCompile/micronautguide
+----
+:exclude-for-build:
+
+:exclude-for-build:gradle
+[source,bash]
+----
+export AZUREMONITOR_INSTRUMENTATION_KEY='<instrumentation-key>'
+./target/micronautguide
+----
+:exclude-for-build:
+:exclude-for-languages:
+
+== Clean Up
+
+Remove the resource group and the resources created for this guide when you are finished:
+
+[source,bash]
+----
+az group delete --name "$RESOURCE_GROUP_NAME" --yes --no-wait
+----
+
+external:micronaut-metrics-azure/end.adoc[]

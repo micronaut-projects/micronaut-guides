@@ -1,0 +1,161 @@
+external:micronaut-metrics-google/start.adoc[]
+
+common:completesolution.adoc[]
+
+common:create-app-features.adoc[]
+
+The `micrometer-annotation` feature enables metric annotations, and `micrometer-stackdriver` adds the registry that publishes metrics to Google Cloud Monitoring. The remaining features configure JDBC data access, database migrations, and MySQL test resources.
+
+=== Configure Micrometer
+
+The `micrometer-stackdriver` feature selected when you created the application adds this registry dependency to the build file; you do not need to add it separately:
+
+dependency:micronaut-micrometer-registry-stackdriver[groupId=io.micronaut.micrometer]
+
+Add the project ID and enable the exporter in the configuration file created with your application:
+
+:exclude-for-languages:python
+Edit the existing `src/main/resources/application.properties` file:
+resource:application.properties[tag=metrics]
+:exclude-for-languages:
+:only-for-languages:python
+Edit the existing `config/application.toml` file:
+resource:application.toml[tag=metrics]
+:only-for-languages:
+
+=== Configure the Database
+
+The sample stores books in MySQL. The `flyway` feature does not create the migration file, so create the file shown below. Flyway applies its schema and sample data at startup:
+
+:exclude-for-languages:python
+Create `src/main/resources/db/migration/V1__schema.sql`:
+:exclude-for-languages:
+:only-for-languages:python
+Create `config/db/migration/V1__schema.sql`:
+:only-for-languages:
+resource:db/migration/V1__schema.sql[]
+
+:exclude-for-languages:python
+Add the datasource settings to the existing `src/main/resources/application.properties` file:
+resource:application.properties[tag=datasource]
+:exclude-for-languages:
+:only-for-languages:python
+Add the datasource settings to the existing `config/application.toml` file:
+resource:application.toml[tag=datasource]
+:only-for-languages:
+
+:exclude-for-languages:python
+Add `flyway.datasources.default.enabled=true` to the same `src/main/resources/application.properties` file:
+resource:application.properties[tag=flyway]
+:exclude-for-languages:
+:only-for-languages:python
+In `config/application.toml`, enable Flyway in the `[flyway.datasources.default]` table:
+resource:application.toml[tag=flyway]
+:only-for-languages:
+
+=== Book API and Metrics
+
+Create the source files shown below for the `Book` entity, repository, and controller. The controller measures listing requests with `@Timed` and counts ISBN lookups with `@Counted`:
+
+source:Book[]
+
+source:BookRepository[]
+
+source:BookController[]
+
+=== Record Custom Metrics
+
+Create a scheduled service that counts titles containing `microservice`. It records the number of updates, the time spent updating, and the latest count:
+
+source:MicroserviceBooksNumberService[]
+
+The test configuration disables Stackdriver metric export. Micronaut Test Resources uses Docker to start MySQL for tests:
+
+common:testApp.adoc[]
+
+== Authenticate with Google Cloud
+
+Authenticate with Google Cloud, select your project, and set its ID for the Stackdriver registry:
+
+[source,bash]
+----
+gcloud auth login
+gcloud auth application-default login
+gcloud config set project YOUR_PROJECT_ID
+gcloud services enable monitoring.googleapis.com
+export STACKDRIVER_PROJECT_ID=YOUR_PROJECT_ID
+----
+
+== Run the Application
+
+common:runapp-instructions.adoc[]
+
+In another terminal, call the book and metrics endpoints:
+
+[source,bash]
+----
+curl http://localhost:8080/books
+curl http://localhost:8080/books/9781491950357
+curl http://localhost:8080/metrics/books.index
+curl http://localhost:8080/metrics/books.find
+curl http://localhost:8080/metrics/microserviceBooksNumber.latest
+----
+
+Open **Monitoring > Metrics Explorer** in the Google Cloud console and select the exported metrics. The Stackdriver registry publishes metrics on its configured interval.
+
+common:graal-with-plugins.adoc[]
+
+:exclude-for-languages:groovy,python
+For the native executable, start a MySQL container. Wait for MySQL to finish starting, then set the datasource environment variables and launch the executable. Keep the database running while you repeat the `curl` requests above:
+
+[source,bash]
+----
+docker run --detach --rm --name metrics-mysql \
+  -p 3306:3306 \
+  -e MYSQL_DATABASE=gdk \
+  -e MYSQL_USER=guide_user \
+  -e MYSQL_PASSWORD=User123User! \
+  -e MYSQL_ALLOW_EMPTY_PASSWORD=true \
+  mysql:8
+----
+
+:exclude-for-build:maven
+[source,bash]
+----
+export DATASOURCES_DEFAULT_URL=jdbc:mysql://localhost:3306/gdk
+export DATASOURCES_DEFAULT_USERNAME=guide_user
+export DATASOURCES_DEFAULT_PASSWORD=User123User!
+export STACKDRIVER_PROJECT_ID=YOUR_PROJECT_ID
+./build/native/nativeCompile/micronautguide
+----
+:exclude-for-build:
+
+:exclude-for-build:gradle
+[source,bash]
+----
+export DATASOURCES_DEFAULT_URL=jdbc:mysql://localhost:3306/gdk
+export DATASOURCES_DEFAULT_USERNAME=guide_user
+export DATASOURCES_DEFAULT_PASSWORD=User123User!
+export STACKDRIVER_PROJECT_ID=YOUR_PROJECT_ID
+./target/micronautguide
+----
+:exclude-for-build:
+:exclude-for-languages:
+
+== Clean Up
+
+This guide does not create Google Cloud resources beyond the metrics sent by the application. If you created a dedicated project for this guide, delete it only after confirming that it contains no other resources or data:
+
+[source,bash]
+----
+gcloud projects delete YOUR_PROJECT_ID
+----
+
+If you started the local MySQL container for the native executable, stop it after stopping the application:
+
+[source,bash]
+----
+docker stop metrics-mysql
+----
+
+external:micronaut-metrics-google/end.adoc[]
