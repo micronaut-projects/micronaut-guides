@@ -1,0 +1,56 @@
+common:header.adoc[]
+
+This guide shows how to verify Micronaut Serialization can serialize and deserialize a class.
+
+common:requirements.adoc[]
+
+common:completesolution.adoc[]
+
+common:create-app-features.adoc[]
+
+== Code under test
+
+external:micronaut-testing-contact-base/contact.adoc[]
+
+== Test a class is serializable
+
+:only-for-languages:python
+Pyronaut uses pytest fixtures to start and stop Micronaut contexts. These shared fixtures start a context without the embedded server for bean and validation tests, or start the server and expose a `requests` client for HTTP tests:
+
+rawTest:conftest[]
+
+<.> `my_context` avoids starting the embedded server when a test only needs beans.
+<.> `requests.with_context` sends requests to the embedded server associated with the fixture.
+:only-for-languages:
+
+To verify Micronaut Serialization can serialize and deserialize a type, retrieve its serializable and deserializable introspections:
+
+test:ContactSerdeTest[]
+
+:exclude-for-languages:python
+callout:micronaut-test-start-application-false[]
+:exclude-for-languages:
+:exclude-for-languages:python
+<.> Inject the `SerdeIntrospections` bean.
+<.> `getDeserializableIntrospection` throws if the type cannot be deserialized.
+<.> `getSerializableIntrospection` throws if the type cannot be serialized.
+:exclude-for-languages:
+:only-for-languages:python
+<.> Retrieve the `SerdeIntrospections` bean from the context.
+<.> `getDeserializableIntrospection` throws if the type cannot be deserialized.
+<.> `getSerializableIntrospection` throws if the type cannot be serialized.
+:only-for-languages:
+
+Use `@Serdeable.Serializable` or `@Serdeable.Deserializable` to allow only one direction.
+
+== Related recipes
+
+* guideLink:micronaut-testing-introspection[Test a class is introspected in a Micronaut application]
+* guideLink:micronaut-testing-json-serialization[Test JSON serialization in a Micronaut application]
+* guideLink:micronaut-testing-json-deserialization[Test JSON deserialization in a Micronaut application]
+
+common:testApp.adoc[]
+
+common:next.adoc[]
+
+Read more about https://micronaut-projects.github.io/micronaut-test/latest/guide/[Micronaut Test].
