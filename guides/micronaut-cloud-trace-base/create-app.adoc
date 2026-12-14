@@ -2,7 +2,7 @@ common:completesolution.adoc[]
 
 common:create-app-features.adoc[]
 
-=== OpenTelemetry
+**Notes on OpenTelemetry**
 
 Micronaut Framework uses https://opentelemetry.io/[OpenTelemetry] to generate and export tracing data.
 
@@ -27,6 +27,8 @@ The following `io.micronaut.tracing.annotation`s are available if you prefer to 
 
 === Inventory Service
 
+Create the `InventoryService` class in the source file shown below.
+
 source:InventoryService[]
 <1> Inject the `Tracer` bean into the class
 <2> Creates a new span called "stock-counts"
@@ -36,13 +38,18 @@ source:InventoryService[]
 
 === Store Controller
 
+Create the `StoreController` class in the source file shown below.
 This class demonstrates use of the `io.micronaut.tracing.annotation` instead of the OpenTelemetry annotations.
 
-[NOTE]
-====
-If you have the following dependency declared, all HTTP server methods (those annotated with `@Get`, `@Post`, etc.) will create spans automatically.
+The `tracing-opentelemetry-http` feature in the application creation command adds the following dependency. If you are adding these classes to an existing application that was created without that feature, add this dependency to your project:
+
 dependency:micronaut-tracing-opentelemetry-http[groupId=io.micronaut.tracing]
-====
+
+:exclude-for-languages:java,kotlin,groovy
+For Python, declare dependencies in the root `pyproject.toml`; use `config/application.toml` for application settings.
+:exclude-for-languages:
+
+With this dependency, HTTP server methods annotated with `@Get`, `@Post`, and similar annotations create spans automatically.
 
 source:StoreController[]
 <1> Equivalent to `@WithSpan("store.order")`
@@ -53,19 +60,17 @@ source:StoreController[]
 
 === Warehouse Client
 
+Create the `WarehouseClient` class in the source file shown below.
 You can also mix OpenTelemetry and Micronaut Tracing annotations in the same class.
 
-[NOTE]
-====
-If you have the following dependency declared, all HTTP client methods (those annotated with `@Get`, `@Post`, etc.) will create spans automatically.
-dependency:micronaut-tracing-opentelemetry-http[groupId=io.micronaut.tracing]
-====
+The `micronaut-tracing-opentelemetry-http` dependency also enables automatic spans for HTTP client methods annotated with `@Get`, `@Post`, and similar annotations.
 
 source:WarehouseClient[]
 <1> Some external service without tracing
 
 === Warehouse Controller
 
+Create the `WarehouseController` class in the source file shown below.
 The `WarehouseController` class represents an external service that will be called by `WarehouseClient`.
 
 source:WarehouseController[]
