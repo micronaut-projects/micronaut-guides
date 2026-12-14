@@ -1,0 +1,53 @@
+common:header.adoc[]
+
+This guide shows how to verify a Micronaut bean carries an annotation by querying its compile-time annotation metadata.
+
+common:requirements.adoc[]
+
+common:completesolution.adoc[]
+
+common:create-app-features.adoc[]
+
+== Code under test
+
+external:micronaut-testing-calculator-base/calculators.adoc[]
+
+== Test a bean is annotated
+
+:only-for-languages:python
+Pyronaut uses pytest fixtures to start and stop Micronaut contexts. These shared fixtures start a context without the embedded server for bean and validation tests, or start the server and expose a `requests` client for HTTP tests:
+
+rawTest:conftest[]
+
+<.> `my_context` avoids starting the embedded server when a test only needs beans.
+<.> `requests.with_context` sends requests to the embedded server associated with the fixture.
+:only-for-languages:
+
+To verify a bean carries an annotation, retrieve its `BeanDefinition` and query its annotation metadata. Micronaut's compile-time annotation metadata captures stereotypes (meta-annotations) and annotations that are not retained at runtime, which Java reflection would miss.
+
+test:BasicCalculatorAnnotationTest[]
+
+:exclude-for-languages:python
+callout:micronaut-test-start-application-false[]
+:exclude-for-languages:
+:exclude-for-languages:python
+<.> `getBeanDefinition` returns the definition of the bean. It throws if the bean does not exist.
+<.> `hasAnnotation` checks an annotation declared directly on the bean.
+<.> `hasStereotype` checks an annotation declared directly or through a meta-annotation.
+:exclude-for-languages:
+:only-for-languages:python
+<.> Retrieve the bean definition from the context.
+<.> `hasAnnotation` checks an annotation declared directly on the bean.
+<.> `hasStereotype` checks for a declared annotation or one inherited through a meta-annotation.
+:only-for-languages:
+
+== Related recipes
+
+* guideLink:micronaut-testing-bean-exists[Test a bean exists in a Micronaut application]
+* guideLink:micronaut-testing-primary-bean[Test a Micronaut bean is unique or primary]
+
+common:testApp.adoc[]
+
+common:next.adoc[]
+
+Read more about https://micronaut-projects.github.io/micronaut-test/latest/guide/[Micronaut Test].

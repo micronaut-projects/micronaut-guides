@@ -1,0 +1,112 @@
+common:header.adoc[]
+
+This guide shows how to test a Micronaut controller which renders an HTML view.
+
+common:requirements.adoc[]
+
+common:completesolution.adoc[]
+
+common:create-app-features.adoc[]
+
+== Code under test
+
+external:micronaut-testing-contact-base/contact.adoc[]
+
+=== Repository
+
+:exclude-for-languages:python
+Create a repository interface. Its `findByFirstName` method declares a constraint on its parameter:
+:exclude-for-languages:
+:only-for-languages:python
+Create a repository interface. Its `find_by_first_name` method declares a constraint on its parameter:
+:only-for-languages:
+
+source:ContactRepository[]
+
+<.> The `firstName` parameter cannot be blank.
+
+And an in-memory implementation:
+
+source:InMemoryContactRepository[]
+
+callout:singleton[]
+
+:exclude-for-languages:java,groovy,python
+The class is `open` because Micronaut validation applies AOP advice to the bean to validate the `firstName` parameter, and Kotlin classes are final by default.
+:exclude-for-languages:
+:only-for-languages:python
+`@Validated` enables method parameter validation on the Python bean.
+:only-for-languages:
+
+=== Controller
+
+Create a controller that renders the contacts as HTML:
+
+source:ContactController[]
+
+callout:controller[arg0=/contacts]
+callout:constructor-di[arg0=ContactRepository]
+callout:produces-html[]
+callout:view[]
+callout:get[arg0=list,arg1=/contacts]
+
+=== View
+
+Create the Thymeleaf template:
+
+resource:views/contacts/list.html[]
+
+== Test a controller returns HTML
+
+:only-for-languages:python
+Pyronaut uses pytest fixtures to start and stop Micronaut contexts. These shared fixtures start a context without the embedded server for bean and validation tests, or start the server and expose a `requests` client for HTTP tests:
+
+rawTest:conftest[]
+
+<.> `my_context` avoids starting the embedded server when a test only needs beans.
+<.> `requests.with_context` sends requests to the embedded server associated with the fixture.
+:only-for-languages:
+
+:exclude-for-languages:python
+To test a controller that renders HTML, send a request accepting HTML and retrieve the response as a `String`. Replace the controller's collaborators with a stub so that the rendered data is deterministic:
+:exclude-for-languages:
+:only-for-languages:python
+Use a context property to activate a replacement repository for this test. Send a request with `Accept: text/html` and assert on the rendered response:
+:only-for-languages:
+
+test:ContactControllerTest[]
+
+:exclude-for-languages:python
+callout:spec-name[]
+callout:micronaut-test[]
+callout:http-client[]
+:exclude-for-languages:
+:exclude-for-languages:python
+<.> Accept `text/html` to match the controller's `@Produces` annotation.
+:exclude-for-languages:
+:exclude-for-languages:groovy,python
+<.> `retrieve` throws on non-2xx responses, so wrapping it in `assertDoesNotThrow` also asserts the request succeeds.
+:exclude-for-languages:
+:exclude-for-languages:java,kotlin,python
+<.> `retrieve` throws on non-2xx responses, so `noExceptionThrown()` also asserts the request succeeds.
+:exclude-for-languages:
+:exclude-for-languages:python
+<.> `@Replaces` replaces the `ContactRepository` bean in the context.
+:exclude-for-languages:
+:only-for-languages:python
+<.> `@Requires` activates the replacement only for this test's `spec.name`.
+<.> `@Replaces` replaces the repository bean.
+<.> `requests.with_context` uses the server started for the test fixture.
+<.> Accept HTML so that the controller's `@Produces` annotation matches.
+<.> A successful response status confirms the HTTP request completed.
+:only-for-languages:
+
+== Related recipes
+
+* guideLink:micronaut-testing-view-rendering[Test view rendering in a Micronaut application]
+
+common:testApp.adoc[]
+
+common:next.adoc[]
+
+Read more about https://micronaut-projects.github.io/micronaut-test/latest/guide/[Micronaut Test].

@@ -1,0 +1,64 @@
+common:header.adoc[]
+
+This guide shows how to verify every key of the default messages bundle is present in each localized bundle.
+
+common:requirements.adoc[]
+
+common:completesolution.adoc[]
+
+common:create-app-features.adoc[]
+
+== Code under test
+
+=== Localization bundles
+
+:exclude-for-languages:python
+Create a messages bundle for the default language in `src/main/resources/i18n/messages_en.properties`:
+:exclude-for-languages:
+:only-for-languages:python
+Create a messages bundle for the default language in `config/i18n/messages_en.properties`:
+:only-for-languages:
+
+resource:i18n/messages_en.properties[]
+
+:exclude-for-languages:python
+And a bundle for Spanish in `src/main/resources/i18n/messages_es.properties`:
+:exclude-for-languages:
+:only-for-languages:python
+And a bundle for Spanish in `config/i18n/messages_es.properties`:
+:only-for-languages:
+
+resource:i18n/messages_es.properties[]
+
+== Test every message is localized
+
+To verify every key in the bundle of the default language is present in each localized bundle, load the bundles and compare their keys:
+
+test:MessagesLocalizedTest[]
+
+:exclude-for-languages:python
+callout:micronaut-test-start-application-false[]
+:exclude-for-languages:
+:exclude-for-languages:python
+<.> Add every language you support.
+:exclude-for-languages:
+:exclude-for-languages:groovy,python
+callout:junit5-method-parameters-injection[]
+:exclude-for-languages:
+:exclude-for-languages:java,kotlin,python
+<.> Inject the `ResourceLoader` bean.
+:exclude-for-languages:
+:only-for-languages:python
+<.> Load the bundle with `java.util.Properties`, which understands every separator and escape the properties format allows.
+<.> Add every language suffix to the `suffixes` list.
+<.> The key sets must match.
+:only-for-languages:
+:exclude-for-languages:python
+<.> Asserting the key sets are equal detects both missing translations and extra keys in the localized bundle.
+:exclude-for-languages:
+
+common:testApp.adoc[]
+
+common:next.adoc[]
+
+Read more about https://micronaut-projects.github.io/micronaut-test/latest/guide/[Micronaut Test].
