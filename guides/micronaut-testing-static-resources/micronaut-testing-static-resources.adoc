@@ -1,0 +1,58 @@
+common:header.adoc[]
+
+This guide shows how to verify a Micronaut application serves a static resource.
+
+common:requirements.adoc[]
+
+common:completesolution.adoc[]
+
+common:create-app-features.adoc[]
+
+== Code under test
+
+=== Static resources
+
+:exclude-for-languages:python
+Save an image in `src/main/resources/assets/images/micronaut_stacked_black.png` and expose it as a static resource:
+:exclude-for-languages:
+
+:exclude-for-languages:python
+resource:application.properties[tag=static-resources]
+:exclude-for-languages:
+:only-for-languages:python
+Save the image in `config/static/images/micronaut_stacked_black.png` and configure the static resource in `config/application.toml`:
+
+resource:application.toml[tag=static-resources]
+:only-for-languages:
+
+== Test static resources
+
+:only-for-languages:python
+Pyronaut uses pytest fixtures to start and stop Micronaut contexts. These shared fixtures start a context without the embedded server for bean and validation tests, or start the server and expose a `requests` client for HTTP tests:
+
+rawTest:conftest[]
+
+<.> `my_context` avoids starting the embedded server when a test only needs beans.
+<.> `requests.with_context` sends requests to the embedded server associated with the fixture.
+:only-for-languages:
+
+To verify a static resource is served, send a request to its URL and assert the request succeeds:
+
+test:ImagesAssetsTest[]
+
+:exclude-for-languages:python
+callout:micronaut-test[]
+callout:http-client[]
+<.> `exchange` throws an `HttpClientResponseException` if the response status is not 2xx, for example, a `404` if the mapping is wrong or the file is missing.
+:exclude-for-languages:
+:only-for-languages:python
+<.> Request the image URL through the context-bound `requests` client.
+<.> A successful response has a `200` status.
+<.> Check that the response body contains image data.
+:only-for-languages:
+
+common:testApp.adoc[]
+
+common:next.adoc[]
+
+Read more about https://micronaut-projects.github.io/micronaut-test/latest/guide/[Micronaut Test].
