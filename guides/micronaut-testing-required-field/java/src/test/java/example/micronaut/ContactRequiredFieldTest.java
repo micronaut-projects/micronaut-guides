@@ -20,7 +20,7 @@ import jakarta.inject.Inject;
 import jakarta.validation.Validator;
 import org.junit.jupiter.api.Test;
 
-import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @MicronautTest(startApplication = false) // <1>
 class ContactRequiredFieldTest {
@@ -30,10 +30,12 @@ class ContactRequiredFieldTest {
 
     @Test
     void firstNameCannotBeBlank() {
-        Contact contact = new Contact("", "del Amo", null);
-        assertFalse(validator.validate(contact).isEmpty()); // <3>
+        assertTrue(hasFirstNameViolation(new Contact("", "del Amo", null)));
+        assertTrue(hasFirstNameViolation(new Contact(null, "del Amo", null)));
+    }
 
-        contact = new Contact(null, "del Amo", null);
-        assertFalse(validator.validate(contact).isEmpty());
+    private boolean hasFirstNameViolation(Contact contact) {
+        return validator.validate(contact).stream()
+                .anyMatch(violation -> "firstName".equals(violation.getPropertyPath().toString())); // <3>
     }
 }

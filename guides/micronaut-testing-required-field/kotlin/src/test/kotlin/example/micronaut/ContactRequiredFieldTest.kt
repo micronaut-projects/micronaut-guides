@@ -18,7 +18,7 @@ package example.micronaut
 import io.micronaut.test.extensions.junit5.annotation.MicronautTest
 import jakarta.inject.Inject
 import jakarta.validation.Validator
-import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 @MicronautTest(startApplication = false) // <1>
@@ -29,10 +29,11 @@ class ContactRequiredFieldTest {
 
     @Test
     fun firstNameCannotBeBlank() {
-        var contact = Contact("", "del Amo", null)
-        assertFalse(validator.validate(contact).isEmpty()) // <3>
-
-        contact = Contact(null, "del Amo", null)
-        assertFalse(validator.validate(contact).isEmpty())
+        assertTrue(hasFirstNameViolation(Contact("", "del Amo", null)))
+        assertTrue(hasFirstNameViolation(Contact(null, "del Amo", null)))
     }
+
+    private fun hasFirstNameViolation(contact: Contact): Boolean =
+        validator.validate(contact)
+            .any { it.propertyPath.toString() == "firstName" } // <3>
 }

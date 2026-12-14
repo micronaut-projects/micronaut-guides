@@ -8,7 +8,7 @@ from pyronaut.test import MicronautTest, micronaut_test_fixture
 def my_context(request):
     fixture = micronaut_test_fixture(
         request,
-        MicronautTest(environments=["test"], transactional=False, start_application=False),  # <1>
+        MicronautTest(transactional=False, start_application=False),  # <1>
     )
     yield fixture
     fixture.stop()
@@ -18,7 +18,7 @@ def my_context(request):
 def web_context(request):
     fixture = micronaut_test_fixture(
         request,
-        MicronautTest(environments=["test"], transactional=False),
+        MicronautTest(transactional=False),
     )
     yield fixture
     fixture.stop()

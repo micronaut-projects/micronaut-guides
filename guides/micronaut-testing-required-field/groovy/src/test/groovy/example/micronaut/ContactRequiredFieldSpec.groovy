@@ -16,7 +16,7 @@ class ContactRequiredFieldSpec extends Specification {
         Contact contact = new Contact(firstName, "del Amo", null)
 
         expect:
-        !validator.validate(contact).isEmpty() // <3>
+        validator.validate(contact).any { it.propertyPath.toString() == "firstName" } // <3>
 
         where:
         firstName << ["", null]

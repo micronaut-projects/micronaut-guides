@@ -17,11 +17,13 @@ package example.micronaut;
 
 import io.micronaut.core.annotation.NonNull;
 import io.micronaut.core.annotation.Nullable;
+import io.micronaut.core.annotation.ReflectiveAccess;
 import io.micronaut.serde.annotation.Serdeable;
 import jakarta.validation.constraints.NotBlank;
 
 @Serdeable // <1>
-public record Contact(@NonNull @NotBlank String firstName, // <2>
+@ReflectiveAccess // <2>
+public record Contact(@NonNull @NotBlank String firstName, // <3>
                       @NonNull @NotBlank String lastName,
-                      @Nullable String company) { // <3>
+                      @Nullable String company) { // <4>
 }

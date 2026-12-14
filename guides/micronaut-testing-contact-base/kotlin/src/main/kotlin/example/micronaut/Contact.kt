@@ -15,10 +15,12 @@
  */
 package example.micronaut
 
+import io.micronaut.core.annotation.ReflectiveAccess
 import io.micronaut.serde.annotation.Serdeable
 import jakarta.validation.constraints.NotBlank
 
 @Serdeable // <1>
-data class Contact(@field:NotBlank val firstName: String?, // <2>
+@ReflectiveAccess // <2>
+data class Contact(@field:NotBlank val firstName: String?, // <3>
                    @field:NotBlank val lastName: String?,
-                   val company: String?) // <3>
+                   val company: String?) // <4>
