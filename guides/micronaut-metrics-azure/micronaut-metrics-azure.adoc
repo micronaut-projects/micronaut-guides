@@ -44,11 +44,17 @@ testResource:application-test.properties[]
 
 :exclude-for-languages:
 
+:only-for-languages:python
+Create `tests-config/application-test.toml` to disable Azure Monitor metric export and defer the scheduled task during tests:
+
+testResource:application-test.toml[]
+:only-for-languages:
+
 common:testApp.adoc[]
 
 == Create Azure Resources
 
-Sign in to Azure and set values for a resource group, region, Log Analytics workspace, and Application Insights resource:
+Sign in to Azure and set values for a new, dedicated resource group, region, Log Analytics workspace, and Application Insights resource. The setup checks that the resource group does not already exist because the cleanup step deletes the entire group and everything in it:
 
 [source,bash]
 ----
@@ -59,22 +65,27 @@ export WORKSPACE_NAME=micronaut-metrics-workspace
 export APPLICATION_INSIGHTS_NAME=micronaut-metrics-app
 ----
 
-Create the resource group, workspace, and Application Insights component:
+Create the resource group, workspace, and Application Insights component. If the resource group already exists, choose a different name before continuing:
 
 [source,bash]
 ----
-az group create --location "$LOCATION" --name "$RESOURCE_GROUP_NAME"
-az provider register --namespace Microsoft.OperationalInsights --wait
-az monitor log-analytics workspace create \
-  --workspace-name "$WORKSPACE_NAME" \
-  --location "$LOCATION" \
-  --resource-group "$RESOURCE_GROUP_NAME"
-az extension add --name application-insights
-az monitor app-insights component create \
-  --app "$APPLICATION_INSIGHTS_NAME" \
-  --location "$LOCATION" \
-  --resource-group "$RESOURCE_GROUP_NAME" \
-  --workspace "$WORKSPACE_NAME"
+if [ "$(az group exists --name "$RESOURCE_GROUP_NAME")" = "false" ]; then
+  az group create --location "$LOCATION" --name "$RESOURCE_GROUP_NAME" &&
+  az provider register --namespace Microsoft.OperationalInsights --wait &&
+  az monitor log-analytics workspace create \
+    --workspace-name "$WORKSPACE_NAME" \
+    --location "$LOCATION" \
+    --resource-group "$RESOURCE_GROUP_NAME" &&
+  az extension add --name application-insights &&
+  az monitor app-insights component create \
+    --app "$APPLICATION_INSIGHTS_NAME" \
+    --location "$LOCATION" \
+    --resource-group "$RESOURCE_GROUP_NAME" \
+    --workspace "$WORKSPACE_NAME"
+else
+  echo "Resource group '$RESOURCE_GROUP_NAME' already exists or could not be checked. Choose a new name or resolve the Azure CLI error before continuing." >&2
+  false
+fi
 ----
 
 Copy the `instrumentationKey` from the Application Insights command output. Set it in the environment when starting the application; do not commit it to source control.
@@ -125,7 +136,7 @@ export AZUREMONITOR_INSTRUMENTATION_KEY='<instrumentation-key>'
 
 == Clean Up
 
-Remove the resource group and the resources created for this guide when you are finished:
+The following command deletes the entire resource group and every resource in it. Run it only if you created this dedicated resource group for this guide:
 
 [source,bash]
 ----

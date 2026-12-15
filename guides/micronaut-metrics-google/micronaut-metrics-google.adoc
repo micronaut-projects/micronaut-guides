@@ -69,7 +69,19 @@ Create a scheduled service that counts titles containing `microservice`. It reco
 
 source:MicroserviceBooksNumberService[]
 
-The test configuration disables Stackdriver metric export. Micronaut Test Resources uses Docker to start MySQL for tests:
+:exclude-for-languages:python
+Create `src/test/resources/application-test.properties` to disable Stackdriver metric export and defer the scheduled task during tests:
+
+testResource:application-test.properties[]
+:exclude-for-languages:
+
+:only-for-languages:python
+Create `tests-config/application-test.toml` to disable Stackdriver metric export and defer the scheduled task during tests:
+
+testResource:application-test.toml[]
+:only-for-languages:
+
+Micronaut Test Resources uses Docker to start MySQL for tests:
 
 common:testApp.adoc[]
 
@@ -111,11 +123,11 @@ For the native executable, start a MySQL container. Wait for MySQL to finish sta
 [source,bash]
 ----
 docker run --detach --rm --name metrics-mysql \
-  -p 3306:3306 \
+  -p 127.0.0.1:3306:3306 \
   -e MYSQL_DATABASE=gdk \
   -e MYSQL_USER=guide_user \
   -e MYSQL_PASSWORD=User123User! \
-  -e MYSQL_ALLOW_EMPTY_PASSWORD=true \
+  -e MYSQL_RANDOM_ROOT_PASSWORD=true \
   mysql:8
 ----
 
