@@ -22,6 +22,12 @@ Create a controller that enables you to send POST requests to log messages:
 
 source:LogController[]
 
+== Test the Logging Endpoint
+
+The test posts the documented JSON body and checks the message with a local Logback appender. It does not send test logs to OCI:
+
+test:LogControllerTest[]
+
 == Create an OCI Log Group and Custom Log
 
 Create a https://docs.oracle.com/iaas/Content/Logging/Task/create-logging-log-group.htm[Log Group] in your compartment, for example `micronaut-guides`.
@@ -33,18 +39,21 @@ You can also create the resources with the OCI CLI. Set your compartment OCID an
 [source,bash]
 ----
 export COMPARTMENT_OCID="<compartment-ocid>"
-oci logging log-group create --compartment-id "$COMPARTMENT_OCID" --display-name "micronaut-guides"
+LOG_GROUP_OCID=$(oci logging log-group create --compartment-id "$COMPARTMENT_OCID" \\
+  --display-name "micronaut-guides" --wait-for-state SUCCEEDED \
+  --query data.id --raw-output)
 ----
 
-Save the returned log group OCID as `LOG_GROUP_OCID`, then use it to create a custom log:
+The command waits for the work request to succeed and saves the returned log group OCID as `LOG_GROUP_OCID`. Use it to create a custom log:
 
 [source,bash]
 ----
-oci logging log create --display-name "micronaut-app" \\
-  --log-group-id "$LOG_GROUP_OCID" --log-type CUSTOM
+LOG_OCID=$(oci logging log create --display-name "micronaut-app" \\
+  --log-group-id "$LOG_GROUP_OCID" --log-type CUSTOM \\
+  --wait-for-state SUCCEEDED --query data.id --raw-output)
 ----
 
-Save the returned custom log OCID as `LOG_OCID`. The application needs it, and the cleanup step uses both OCIDs.
+This command also waits for the work request to succeed and saves the custom log OCID as `LOG_OCID`. The application needs it, and the cleanup step uses both OCIDs.
 
 The OCI user configured by `oci setup config` also needs permission to publish log content. Ask your tenancy administrator to add this policy for your user group, replacing the group and compartment names:
 
@@ -55,11 +64,11 @@ allow group <group_name> to use log-content in compartment <compartment_name>
 
 == Configure the Appender and Application Configuration
 
-Create `src/main/resources/logback.xml` with the OCI appender configuration:
+Configure the generated application resource file with the OCI appender:
 
 resource:logback.xml[]
 
-Set `oci.logging.logId` in `src/main/resources/application.properties` to the OCID of your custom log. This value takes precedence over a `<logId>` element in `logback.xml`:
+Set `oci.logging.logId` in the generated application properties file to the OCID of your custom log. This value takes precedence over a `<logId>` element in `logback.xml`:
 
 resource:application.properties[]
 

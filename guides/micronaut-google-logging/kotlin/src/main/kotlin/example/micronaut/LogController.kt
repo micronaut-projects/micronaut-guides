@@ -9,8 +9,8 @@ import org.slf4j.LoggerFactory
 @Controller
 class LogController {
     @Post("/log")
-    fun log(@Body message: String) {
-        LOG.info(message)
+    fun log(@Body body: Map<String, String>) {
+        LOG.info(body.getValue("message"))
     }
 
     companion object {

@@ -9,7 +9,7 @@ import io.micronaut.http.annotation.Post
 @Controller
 class LogController {
     @Post('/log')
-    void log(@Body String message) {
-        LOG.info(message)
+    void log(@Body Map<String, String> body) {
+        LOG.info(body.get('message'))
     }
 }

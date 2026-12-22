@@ -9,5 +9,5 @@ LOG = LoggerFactory.getLogger("example.micronaut.LogController")
 @Controller
 class LogController:
     @Post("/log")
-    def log(self, message: Annotated[str, Body]) -> None:
-        LOG.info(message)
+    def log(self, body: Annotated[dict[str, str], Body]) -> None:
+        LOG.info(body["message"])
