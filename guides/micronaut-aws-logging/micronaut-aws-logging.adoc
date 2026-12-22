@@ -1,0 +1,86 @@
+common:header.adoc[]
+
+This guide describes how to publish Micronaut application logs to https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/WhatIsCloudWatchLogs.html[Amazon CloudWatch Logs] with the Micronaut AWS integration and Logback.
+
+common:requirements.adoc[]
+
+* An AWS account with permission to create CloudWatch log groups and streams.
+* AWS credentials configured for the AWS SDK. See the Micronaut AWS guide's https://micronaut-projects.github.io/micronaut-aws/latest/guide/index.html#awsCredentials[credential configuration] options.
+
+common:completesolution.adoc[]
+
+common:create-app.adoc[]
+
+=== Add the CloudWatch Logging Dependency
+
+Add the Micronaut AWS CloudWatch Logging dependency to your build:
+
+dependency:micronaut-aws-cloudwatch-logging[groupId=io.micronaut.aws]
+
+== LogController
+
+Create a controller that enables you to send POST requests to log messages:
+
+source:LogController[]
+
+== Create a CloudWatch Log Group and Log Stream
+
+Sign in to the AWS Console and open **CloudWatch > Logs > Log groups**. Create a log group and then create a log stream inside it. Note both names for the appender configuration.
+
+Alternatively, create the resources with the AWS CLI. Set unique names first:
+
+[source,bash]
+----
+export LOG_GROUP="micronaut-guides"
+export LOG_STREAM="micronaut-app"
+aws logs create-log-group --log-group-name "$LOG_GROUP"
+aws logs create-log-stream --log-group-name "$LOG_GROUP" --log-stream-name "$LOG_STREAM"
+----
+
+The AWS identity used by the application needs permission to write to the log group. The appender can also create the group and stream automatically when configured to do so; this guide uses resources created explicitly.
+
+== Configure the Appender
+
+Create `src/main/resources/logback.xml` with the CloudWatch appender configuration:
+
+resource:logback.xml[]
+
+Set `<groupName>` and `<streamName>` to the names you created.
+
+=== Emergency Appender
+
+The CloudWatch appender queues log messages before sending them to AWS. If remote publishing fails, an attached appender can preserve log events locally. Uncomment the `STDOUT` definition and its nested `<appender-ref>` in `logback.xml` to use the console for that purpose.
+
+=== Blacklisting Loggers
+
+To exclude a noisy logger, add a `<blackListLoggerName>fully.qualified.LoggerName</blackListLoggerName>` element inside the CloudWatch appender. You can repeat the element for multiple logger names.
+
+The generated project includes a console-only `logback-test.xml`, so tests do not require AWS credentials or send test logs to CloudWatch.
+
+== Run the Application and View Logs
+
+common:runapp-instructions.adoc[]
+
+Send a request to the application:
+
+[source,bash]
+----
+curl -i -d '{"message":"your message here"}' \\
+  -H "Content-Type: application/json" \\
+  -X POST http://localhost:8080/log
+----
+
+In the CloudWatch Console, open **Logs > Log groups**, select your log group and stream, and view the published events.
+
+== Cleaning Up
+
+Delete the log group if you created it only for this guide. This also removes its streams and stored events:
+
+[source,bash]
+----
+aws logs delete-log-group --log-group-name micronaut-guides
+----
+
+== Next Steps
+
+Read the https://micronaut-projects.github.io/micronaut-aws/latest/guide/index.html#cloudWatchLogging[Micronaut CloudWatch Logging documentation] and the https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/WhatIsCloudWatchLogs.html[CloudWatch Logs overview].

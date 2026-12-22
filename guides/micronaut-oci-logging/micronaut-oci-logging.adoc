@@ -1,0 +1,103 @@
+common:header.adoc[]
+
+This guide describes how to publish application logs to the https://docs.oracle.com/iaas/Content/Logging/home.htm[Oracle Cloud Infrastructure (OCI) Logging] service with a Micronaut application and Logback.
+
+common:requirements.adoc[]
+common:requirements-oci.adoc[]
+common:oracle-cloud-cli.adoc[]
+
+common:completesolution.adoc[]
+
+common:create-app.adoc[]
+
+=== Add the OCI Logging Dependency
+
+Add the Micronaut OCI Logging dependency to your build:
+
+dependency:micronaut-oraclecloud-logging[groupId=io.micronaut.oraclecloud]
+
+== LogController
+
+Create a controller that enables you to send POST requests to log messages:
+
+source:LogController[]
+
+== Create an OCI Log Group and Custom Log
+
+Create a https://docs.oracle.com/iaas/Content/Logging/Task/create-logging-log-group.htm[Log Group] in your compartment, for example `micronaut-guides`.
+
+Create a https://docs.oracle.com/iaas/Content/Logging/Task/create-logging-log.htm[Custom Log] in that group, for example `micronaut-app`. When prompted to create an agent configuration, select **Add configuration later**. Open the custom log and copy its OCID from the **Log Information** tab.
+
+You can also create the resources with the OCI CLI. Set your compartment OCID and unique names, then run:
+
+[source,bash]
+----
+export COMPARTMENT_OCID="<compartment-ocid>"
+oci logging log-group create --compartment-id "$COMPARTMENT_OCID" --display-name "micronaut-guides"
+----
+
+Save the returned log group OCID as `LOG_GROUP_OCID`, then use it to create a custom log:
+
+[source,bash]
+----
+oci logging log create --display-name "micronaut-app" \\
+  --log-group-id "$LOG_GROUP_OCID" --log-type CUSTOM
+----
+
+Save the returned custom log OCID as `LOG_OCID`. The application needs it, and the cleanup step uses both OCIDs.
+
+The OCI user configured by `oci setup config` also needs permission to publish log content. Ask your tenancy administrator to add this policy for your user group, replacing the group and compartment names:
+
+[source,text]
+----
+allow group <group_name> to use log-content in compartment <compartment_name>
+----
+
+== Configure the Appender and Application Configuration
+
+Create `src/main/resources/logback.xml` with the OCI appender configuration:
+
+resource:logback.xml[]
+
+Set `oci.logging.logId` in `src/main/resources/application.properties` to the OCID of your custom log. This value takes precedence over a `<logId>` element in `logback.xml`:
+
+resource:application.properties[]
+
+=== Emergency Appender
+
+The OCI appender queues log messages before sending them to OCI. If remote publishing fails, an attached appender can preserve log events locally. Uncomment the `STDOUT` definition and its nested `<appender-ref>` in `logback.xml` to use the console for that purpose.
+
+=== Blacklisting Loggers
+
+To exclude a noisy logger, add a `<blackListLoggerName>fully.qualified.LoggerName</blackListLoggerName>` element inside the OCI appender. You can repeat the element for multiple logger names.
+
+The generated project includes a console-only `logback-test.xml`, so tests do not require OCI credentials or send test logs to OCI.
+
+== Run the Application and View Logs
+
+common:runapp-instructions.adoc[]
+
+Send a request to the application:
+
+[source,bash]
+----
+curl -i -d '{"message":"your message here"}' \\
+  -H "Content-Type: application/json" \\
+  -X POST http://localhost:8080/log
+----
+
+In the OCI Console, open **Observability & Management**, select **Logging**, then open your custom log to view the application events.
+
+== Cleaning Up
+
+Delete the custom log and then its log group if you created them only for this guide:
+
+[source,bash]
+----
+oci logging log delete --log-group-id "$LOG_GROUP_OCID" --log-id "$LOG_OCID" --force
+oci logging log-group delete --log-group-id "$LOG_GROUP_OCID" --force
+----
+
+== Next Steps
+
+Read the https://micronaut-projects.github.io/micronaut-oracle-cloud/latest/guide/#logging[Micronaut OCI Logging documentation] and the https://docs.oracle.com/iaas/Content/Logging/Concepts/loggingoverview.htm[OCI Logging overview].
