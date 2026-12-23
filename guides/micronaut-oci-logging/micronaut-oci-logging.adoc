@@ -1,0 +1,189 @@
+= @guideTitle@
+
+common:gettingStarted.adoc[]
+
+You will learn how to publish application logs to the https://docs.oracle.com/iaas/Content/Logging/home.htm[Oracle Cloud Infrastructure (OCI) Logging service] from a Micronaut application using Logback.
+
+common:requirements.adoc[]
+common:requirements-oci.adoc[]
+common:oracle-cloud-cli.adoc[]
+
+common:completesolution.adoc[]
+
+common:create-app.adoc[]
+
+=== Add the OCI Logging Dependency
+
+Add the Micronaut OCI Logging dependency to your build:
+
+:exclude-for-languages:python
+dependency:micronaut-oraclecloud-logging[groupId=io.micronaut.oraclecloud]
+:exclude-for-languages:
+
+:only-for-languages:python
+Add this entry to the existing `runtime` list under `[tool.pyronaut.dependencies]` in `pyproject.toml`, before the list's closing bracket:
+
+[source,toml]
+----
+    "io.micronaut.oraclecloud:micronaut-oraclecloud-logging",
+----
+:only-for-languages:
+
+== LogController
+
+Create a controller that enables you to send POST requests to log messages:
+
+source:LogController[]
+
+== Test the Logging Endpoint
+
+The test posts the documented JSON body and checks the message with a local Logback appender. It does not send test logs to OCI:
+
+test:LogControllerTest[]
+
+== Create an OCI Log Group and Custom Log
+
+Create a https://docs.oracle.com/iaas/Content/Logging/Task/create-logging-log-group.htm[Log Group] in your compartment, for example `micronaut-guides`.
+
+Create a https://docs.oracle.com/iaas/Content/Logging/Task/create-logging-log.htm[Custom Log] in that group, for example `micronaut-app`. When prompted to create an agent configuration, select **Add configuration later**. Open the custom log and copy its OCID from the **Log Information** tab.
+
+You can also create the resources with the OCI CLI. Set your compartment OCID and unique names, then run:
+
+[source,bash]
+----
+export COMPARTMENT_OCID="<compartment-ocid>"
+LOG_GROUP_OCID=$(oci logging log-group create --compartment-id "$COMPARTMENT_OCID" \
+  --display-name "micronaut-guides" --wait-for-state SUCCEEDED \
+  --query data.id --raw-output)
+----
+
+The command waits for the work request to succeed and saves the returned log group OCID as `LOG_GROUP_OCID`. Use it to create a custom log:
+
+[source,bash]
+----
+LOG_OCID=$(oci logging log create --display-name "micronaut-app" \
+  --log-group-id "$LOG_GROUP_OCID" --log-type CUSTOM \
+  --wait-for-state SUCCEEDED --query data.id --raw-output)
+----
+
+This command also waits for the work request to succeed and saves the custom log OCID as `LOG_OCID`. The application needs it, and the cleanup step uses both OCIDs.
+
+The OCI user configured by `oci setup config` also needs permission to publish log content. Ask your tenancy administrator to add this policy for your user group, replacing the group and compartment names:
+
+[source,text]
+----
+allow group <group_name> to use log-content in compartment <compartment_name>
+----
+
+== Configure the Appender and Application Configuration
+
+Configure the generated application resource file with the OCI appender:
+
+resource:logback.xml[]
+
+Set `oci.logging.logId` in the generated application properties file to the OCID of your custom log. This value takes precedence over a `<logId>` element in `logback.xml`:
+
+resource:application.properties[]
+
+=== Emergency Appender
+
+The OCI appender queues log messages before sending them to OCI. If remote publishing fails, an attached appender can preserve log events locally. Uncomment the `STDOUT` definition and its nested `<appender-ref>` in `logback.xml` to use the console for that purpose.
+
+=== Blacklisting Loggers
+
+To exclude a noisy logger, add a `<blackListLoggerName>fully.qualified.LoggerName</blackListLoggerName>` element inside the OCI appender. You can repeat the element for multiple logger names.
+
+The generated project includes a console-only `logback-test.xml`, so tests do not require OCI credentials or send test logs to OCI.
+
+== Run the Application and View Logs
+
+common:runapp-instructions.adoc[]
+
+Send a request to the application:
+
+[source,bash]
+----
+curl -i -d '{"message":"your message here"}' \\
+  -H "Content-Type: application/json" \\
+  -X POST http://localhost:8080/log
+----
+
+In the OCI Console, open **Observability & Management**, select **Logging**, then open your custom log to view the application events.
+
+:exclude-for-languages:groovy,python
+
+== Generate a Native Executable Using GraalVM
+
+Install GraalVM for JDK 25 and set it as your `JAVA_HOME`:
+
+common:install-graalvm-sdkman.adoc[]
+
+:exclude-for-build:maven
+To generate a native executable using Gradle, run:
+
+[source,bash]
+----
+./gradlew nativeCompile
+----
+
+The executable is created at `build/native/nativeCompile/default`.
+:exclude-for-build:
+
+:exclude-for-build:gradle
+To generate a native executable using Maven, run:
+
+[source,bash]
+----
+./mvnw package -Dpackaging=native-image
+----
+
+The executable is created at `target/default`.
+:exclude-for-build:
+:exclude-for-languages:
+
+:exclude-for-languages:groovy,python
+
+== Run and Test the Native Executable
+
+Run the executable with the cloud credentials and logging configuration from the earlier steps:
+
+:exclude-for-build:maven
+[source,bash]
+----
+./build/native/nativeCompile/default
+----
+:exclude-for-build:
+
+:exclude-for-build:gradle
+[source,bash]
+----
+./target/default
+----
+:exclude-for-build:
+
+With the application running, send a request from another terminal:
+
+[source,bash]
+----
+curl -i -d '{"message":"your message here"}' \\
+  -H "Content-Type: application/json" \\
+  -X POST http://localhost:8080/log
+----
+
+Confirm the log entry appears in the cloud console as described in <<run-the-application-and-view-logs,Run the Application and View Logs>>.
+
+:exclude-for-languages:
+
+== Cleaning Up
+
+Delete the custom log and then its log group if you created them only for this guide:
+
+[source,bash]
+----
+oci logging log delete --log-group-id "$LOG_GROUP_OCID" --log-id "$LOG_OCID" --force
+oci logging log-group delete --log-group-id "$LOG_GROUP_OCID" --force
+----
+
+== Next Steps
+
+Read the https://micronaut-projects.github.io/micronaut-oracle-cloud/latest/guide/#logging[Micronaut OCI Logging documentation] and the https://docs.oracle.com/iaas/Content/Logging/Concepts/loggingoverview.htm[OCI Logging overview].

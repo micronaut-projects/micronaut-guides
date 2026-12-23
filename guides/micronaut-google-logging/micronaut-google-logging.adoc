@@ -1,0 +1,170 @@
+= @guideTitle@
+
+common:gettingStarted.adoc[]
+
+You will learn how to publish application logs to https://cloud.google.com/logging[Google Cloud Logging] from a Micronaut application using the Google Cloud Logback appender.
+
+common:requirements.adoc[]
+
+* A Google Cloud project with billing enabled.
+* The Google Cloud CLI installed and configured. See https://cloud.google.com/sdk/docs/install[Installing the Google Cloud CLI].
+* Credentials with permission to write logs, such as the Logs Writer role.
+
+common:completesolution.adoc[]
+
+common:create-app.adoc[]
+
+=== Add the Google Cloud Logging Appender Dependency
+
+Add the Google Cloud Logback appender to your build:
+
+:exclude-for-languages:python
+dependency:google-cloud-logging-logback[groupId=com.google.cloud,version=0.155.0-alpha]
+:exclude-for-languages:
+
+:only-for-languages:python
+Add this entry to the existing `runtime` list under `[tool.pyronaut.dependencies]` in `pyproject.toml`, before the list's closing bracket:
+
+[source,toml]
+----
+    "com.google.cloud:google-cloud-logging-logback:0.155.0-alpha",
+----
+:only-for-languages:
+
+The appender uses Application Default Credentials. For local development, initialize the Cloud SDK and authenticate:
+
+[source,bash]
+----
+gcloud init
+gcloud auth application-default login
+----
+
+== LogController
+
+Create a controller that enables you to send POST requests to log messages:
+
+source:LogController[]
+
+== Test the Logging Endpoint
+
+The test posts the documented JSON body and checks the message with a local Logback appender. It does not send test logs to Google Cloud:
+
+test:LogControllerTest[]
+
+== Prepare the Google Cloud Project
+
+Create a Google Cloud project, or select an existing one. Set it as the active project and enable the Cloud Logging API:
+
+[source,bash]
+----
+gcloud config set project YOUR_PROJECT_ID
+gcloud services enable logging.googleapis.com
+----
+
+Ensure the identity used by Application Default Credentials has permission to write log entries. For example, grant it the https://cloud.google.com/iam/docs/understanding-roles#logging.logsWriter[Logs Writer] role.
+
+== Configure the Appender
+
+Configure the generated application resource file with the Google Cloud Logging appender:
+
+resource:logback.xml[]
+
+The appender uses Application Default Credentials. Set `<logDestinationProjectId>` to the project ID where you enabled the Cloud Logging API. This guide sets `<log>` to `micronaut-guides` so its entries are easy to find and remove.
+
+=== Console Output
+
+To also write logs to the console, uncomment the `STDOUT` appender definition and its `<appender-ref>` inside `<root>` in `logback.xml`. The Google Cloud appender does not support a nested emergency appender reference, so this configuration mirrors each event to both destinations.
+
+The generated project includes a console-only `logback-test.xml`, so tests do not require Google Cloud credentials or send test logs to Cloud Logging.
+
+== Run the Application and View Logs
+
+common:runapp-instructions.adoc[]
+
+Send a request to the application:
+
+[source,bash]
+----
+curl -i -d '{"message":"your message here"}' \\
+  -H "Content-Type: application/json" \\
+  -X POST http://localhost:8080/log
+----
+
+In the Google Cloud Console, open **Logging > Logs Explorer** and select your project to view the log entries.
+
+:exclude-for-languages:groovy,python
+
+== Generate a Native Executable Using GraalVM
+
+Install GraalVM for JDK 25 and set it as your `JAVA_HOME`:
+
+common:install-graalvm-sdkman.adoc[]
+
+:exclude-for-build:maven
+To generate a native executable using Gradle, run:
+
+[source,bash]
+----
+./gradlew nativeCompile
+----
+
+The executable is created at `build/native/nativeCompile/default`.
+:exclude-for-build:
+
+:exclude-for-build:gradle
+To generate a native executable using Maven, run:
+
+[source,bash]
+----
+./mvnw package -Dpackaging=native-image
+----
+
+The executable is created at `target/default`.
+:exclude-for-build:
+:exclude-for-languages:
+
+:exclude-for-languages:groovy,python
+
+== Run and Test the Native Executable
+
+Run the executable with the cloud credentials and logging configuration from the earlier steps:
+
+:exclude-for-build:maven
+[source,bash]
+----
+./build/native/nativeCompile/default
+----
+:exclude-for-build:
+
+:exclude-for-build:gradle
+[source,bash]
+----
+./target/default
+----
+:exclude-for-build:
+
+With the application running, send a request from another terminal:
+
+[source,bash]
+----
+curl -i -d '{"message":"your message here"}' \\
+  -H "Content-Type: application/json" \\
+  -X POST http://localhost:8080/log
+----
+
+Confirm the log entry appears in Logs Explorer as described in <<run-the-application-and-view-logs,Run the Application and View Logs>>.
+
+:exclude-for-languages:
+
+== Cleaning Up
+
+If you created a dedicated log for this guide, delete its entries with:
+
+[source,bash]
+----
+gcloud logging logs delete micronaut-guides --project=YOUR_PROJECT_ID
+----
+
+== Next Steps
+
+Read the https://cloud.google.com/logging/docs/setup/java[Google Cloud Logging Java setup guide] and the https://github.com/googleapis/java-logging-logback[Google Cloud Logging Logback appender documentation].
