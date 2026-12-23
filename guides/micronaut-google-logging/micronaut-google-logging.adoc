@@ -1,6 +1,8 @@
-common:header.adoc[]
+= @guideTitle@
 
-This guide describes how to publish application logs to https://cloud.google.com/logging[Google Cloud Logging] from a Micronaut application using the Google Cloud Logback appender.
+common:gettingStarted.adoc[]
+
+You will learn how to publish application logs to https://cloud.google.com/logging[Google Cloud Logging] from a Micronaut application using the Google Cloud Logback appender.
 
 common:requirements.adoc[]
 
@@ -16,7 +18,18 @@ common:create-app.adoc[]
 
 Add the Google Cloud Logback appender to your build:
 
+:exclude-for-languages:python
 dependency:google-cloud-logging-logback[groupId=com.google.cloud,version=0.155.0-alpha]
+:exclude-for-languages:
+
+:only-for-languages:python
+Add this entry to the existing `runtime` list under `[tool.pyronaut.dependencies]` in `pyproject.toml`, before the list's closing bracket:
+
+[source,toml]
+----
+    "com.google.cloud:google-cloud-logging-logback:0.155.0-alpha",
+----
+:only-for-languages:
 
 The appender uses Application Default Credentials. For local development, initialize the Cloud SDK and authenticate:
 
@@ -78,6 +91,70 @@ curl -i -d '{"message":"your message here"}' \\
 ----
 
 In the Google Cloud Console, open **Logging > Logs Explorer** and select your project to view the log entries.
+
+:exclude-for-languages:groovy,python
+
+== Generate a Native Executable Using GraalVM
+
+Install GraalVM for JDK 25 and set it as your `JAVA_HOME`:
+
+common:install-graalvm-sdkman.adoc[]
+
+:exclude-for-build:maven
+To generate a native executable using Gradle, run:
+
+[source,bash]
+----
+./gradlew nativeCompile
+----
+
+The executable is created at `build/native/nativeCompile/default`.
+:exclude-for-build:
+
+:exclude-for-build:gradle
+To generate a native executable using Maven, run:
+
+[source,bash]
+----
+./mvnw package -Dpackaging=native-image
+----
+
+The executable is created at `target/default`.
+:exclude-for-build:
+:exclude-for-languages:
+
+:exclude-for-languages:groovy,python
+
+== Run and Test the Native Executable
+
+Run the executable with the cloud credentials and logging configuration from the earlier steps:
+
+:exclude-for-build:maven
+[source,bash]
+----
+./build/native/nativeCompile/default
+----
+:exclude-for-build:
+
+:exclude-for-build:gradle
+[source,bash]
+----
+./target/default
+----
+:exclude-for-build:
+
+With the application running, send a request from another terminal:
+
+[source,bash]
+----
+curl -i -d '{"message":"your message here"}' \\
+  -H "Content-Type: application/json" \\
+  -X POST http://localhost:8080/log
+----
+
+Confirm the log entry appears in Logs Explorer as described in <<run-the-application-and-view-logs,Run the Application and View Logs>>.
+
+:exclude-for-languages:
 
 == Cleaning Up
 
