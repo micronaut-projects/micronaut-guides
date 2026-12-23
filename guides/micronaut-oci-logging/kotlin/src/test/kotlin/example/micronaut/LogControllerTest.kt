@@ -39,7 +39,7 @@ class LogControllerTest(@Client("/") private val httpClient: HttpClient) {
         logger.addAppender(appender)
 
         try {
-            httpClient.toBlocking().exchange(
+            httpClient.toBlocking().exchange<Map<String, String>, Any>(
                 HttpRequest.POST("/log", mapOf("message" to message))
                     .contentType(MediaType.APPLICATION_JSON_TYPE)
             )
